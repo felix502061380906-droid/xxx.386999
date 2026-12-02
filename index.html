@@ -60,9 +60,11 @@ body[data-tab="case"] .t-stat,body[data-tab="case"] .t-route,body[data-tab="stat
 summary{position:relative;padding-right:34px}
 summary::after{content:"▾";position:absolute;right:14px;top:12px;color:var(--mut)}
 details[open]>summary::after{content:"▴"}
-#addBox>summary{background:var(--pri);color:var(--priTx);border-radius:12px}
-#addBox>summary::after{color:var(--priTx)}
-#addBox[open]>summary{border-radius:12px 12px 0 0}
+#toolsBox>summary{background:var(--pri);color:var(--priTx);border-radius:12px}
+#toolsBox>summary::after{color:var(--priTx)}
+#toolsBox[open]>summary{border-radius:12px 12px 0 0}
+#toolsBox>.body{padding:8px 0 0}
+#toolsBox details{margin-top:8px}
 body:not([data-tab="week"]) .t-week{display:none}
 body[data-tab="week"] .t-case,body[data-tab="week"] .t-stat,body[data-tab="week"] .t-route{display:none}
 .tabs button[data-tab="week"]{flex:1.3}
@@ -242,6 +244,25 @@ input.lgi{width:68px;padding:5px 8px;font-size:13px;text-align:center;border-rad
 details.apmn{position:relative;display:inline-block;margin:0;border:none;background:transparent}
 #cdlg #list.t-case{display:block!important}
 #cdlg #list>details,#cdlg #list>.card{margin-top:0}
+.xls{cursor:pointer;user-select:none}.xls.on{outline:2px solid var(--pri,#1f7a6b)}
+.t-cal{display:none}
+body[data-tab="cal"] .t-cal{display:block}
+body[data-tab="cal"] .t-case,body[data-tab="cal"] .t-stat,body[data-tab="cal"] .t-route,body[data-tab="cal"] .t-week,body[data-tab="cal"] .t-todo,body[data-tab="cal"] #stats{display:none}
+.cgd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cgh{text-align:center;font-size:12px;color:var(--mut);padding:2px 0}
+.cgc{min-height:92px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 2px;display:flex;flex-direction:column;gap:2px}
+.cgc.out{opacity:.4}
+.cgc.td{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+.cgn{font-size:12px;text-align:center;color:var(--mut)}
+.cgc.td .cgn b{background:var(--pri);color:var(--priTx);border-radius:999px;padding:1px 6px}
+.cgc.wk .cgn{color:#c2410c}
+.cch{display:block;font-size:10.5px;letter-spacing:-.3px;line-height:1.35;text-align:center;padding:2px 0;border-radius:4px;background:var(--okBg);color:var(--ok);overflow:hidden;white-space:nowrap;cursor:pointer}
+.cch.pe{background:transparent;border:1px dashed var(--mut);color:var(--mut)}
+span.cch{display:inline-block;padding:2px 8px}
+#wsum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#wsum .stat{min-width:0;padding:8px 4px;text-align:center}
+#wsum .stat b{font-size:22px}
+#wsum .stat span{display:block;font-size:12px;white-space:nowrap}
 .rcr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid var(--line);font-size:16px}
 .ctr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
 .ctr>summary{cursor:pointer;list-style:none;font-size:15px}.ctr>summary::-webkit-details-marker{display:none}
@@ -333,9 +354,10 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <div class="wrap">
 <div class="hd"><h1>個案服務紀錄</h1><div class="dt" id="todayTx"></div></div>
 <div class="sub">資料只存在這台裝置的瀏覽器裡，不會上傳。建議定期按「匯出備份」。</div>
-<div class="tabs" id="tabs"><button data-tab="case" class="on"><i>👥</i><b>個案</b></button><button data-tab="week"><i>📅</i><b>本週</b></button><button data-tab="todo"><i>✅</i><b>待辦</b></button><button data-tab="stat"><i>📋</i><b>申報統計</b></button><button data-tab="route"><i>🛵</i><b>車程</b></button></div>
+<div class="tabs" id="tabs"><button data-tab="case" class="on"><i>👥</i><b>個案</b></button><button data-tab="week"><i>📅</i><b>本週</b></button><button data-tab="todo"><i>✅</i><b>待辦</b></button><button data-tab="stat"><i>📋</i><b>申報</b></button><button data-tab="cal"><i>🗓</i><b>月曆</b></button><button data-tab="route"><i>🛵</i><b>車程</b></button></div>
 
 <div class="stats" id="stats"></div>
+<div class="t-cal"><div class="row" style="align-items:center;margin-bottom:8px"><button id="cprev">◀</button><div id="clabel" style="flex:1;text-align:center;font-weight:700;font-size:17px"></div><button id="cnext">▶</button></div><div class="row" style="margin-bottom:8px;align-items:center"><button class="s" id="cnow">回到本月</button><span class="addr" id="csum" style="margin:0 0 0 auto"></span></div><div id="cgrid"></div><div class="addr" style="margin-top:8px"><span class="cch">已服務</span>　<span class="cch pe">已預約（還沒服務）</span>　點名字可看個案資料</div></div>
 <div class="t-todo"><div class="card" style="padding:12px"><div class="row" style="align-items:end"><div style="flex:1;min-width:200px"><label>新增待辦</label><input id="tdt" placeholder="例：回覆家屬、補登申報…（按 Enter 會先跟你確認）"></div><button class="p" id="tda">＋ 加入</button></div><div class="row" style="margin-top:8px;align-items:center" id="tdq"><button class="s" data-q="0">今天</button><button class="s" data-q="1">明天</button><button class="s" data-q="7">下週</button><input type="date" id="tdd" style="width:auto" title="到期日（可不填）"><select id="tdc" style="width:auto;max-width:150px"></select><label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--tx);margin:0"><input type="checkbox" id="tds" style="width:auto">⭐ 重要</label></div></div><div id="tdcf"></div><div id="tdl"></div></div>
 <div class="t-week"><div class="row" style="align-items:center;margin-bottom:10px"><button id="wprev">◀ 上週</button><div id="wlabel" style="flex:1;text-align:center;font-weight:600;min-width:140px"></div><button id="wnext">下週 ▶</button></div><div class="row" style="margin-bottom:10px"><button class="s" id="wnow">回到本週</button></div><div class="t-week card" id="fcTrig" style="padding:12px;margin-bottom:12px;cursor:pointer"><div class="row" style="align-items:center"><b>🔎 本週深入研究</b><span class="addr" id="fcsum" style="margin:0;flex:1;min-width:120px"></span><button class="s p" id="fcopen">開啟 ▸</button></div></div>
 <div class="stats" id="wsum"></div><div id="wct"></div><div id="wbody"></div></div>
@@ -347,18 +369,6 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <details id="twBox" class="t-stat"><summary><span class="nm">📍 各鄉鎮市服務人次</span></summary><div class="body"><div class="row"><div><label>起始月</label><input type="month" id="tms" placeholder="2026-11"></div><div><label>結束月</label><input type="month" id="tme" placeholder="2026-11"></div></div><div class="tw" id="twtab" style="margin-top:10px"></div><div class="note">人次＝該期間內各個案的服務次數加總（例：2 位個案各服務 2 次＝4 人次）。鄉鎮市依住址判斷，住址沒寫到鄉鎮市的會歸在「未分類」。只計算已登記的服務紀錄。</div></div></details>
 <details id="monthBox" class="t-stat"><summary><span class="nm">📅 每月服務次數</span></summary><div class="body"><div class="tw" id="mtab"></div><div class="note" id="mnote"></div><div class="gh">預估後續各月可申報次數</div><div class="tw" id="etab"></div><div class="row" style="margin-top:8px"><div style="width:200px"><label>沒有間隔資料時，預設服務間隔（天）</label><input id="eiv" type="number" min="1" value="7"></div></div><div class="note" id="enote"></div>
 <div class="gh">各服務代碼每組次數（滿一組才可申報；數字可自行修改）</div><div id="csz" class="row"></div></div></details>
-
-<details id="addBox" class="t-case"><summary><span class="nm">＋ 新增個案</span></summary><div class="body"><div class="grid">
-    <div><label>姓名</label><input id="nm" placeholder="例：王小明"></div>
-    <div><label>住址</label><input id="ad" placeholder="縣市區路段"></div>
-    <div><label>聯絡電話（可不填）</label><input id="ph" type="tel" inputmode="tel" placeholder="例：0912-345-678"></div>
-    <div><label>CMS 等級（失能等級）</label><select id="cm"><option value="">未填</option><option value="1">第 1 級</option><option value="2">第 2 級</option><option value="3">第 3 級</option><option value="4">第 4 級</option><option value="5">第 5 級</option><option value="6">第 6 級</option><option value="7">第 7 級</option><option value="8">第 8 級</option></select></div>
-    <div><label>預計服務次數</label><input id="pl" type="number" min="1" value="9"></div>
-    <div><label>服務代碼</label><select id="rm"></select><div id="rnew" style="display:none;gap:6px;margin-top:6px"><input id="rnv" placeholder="例：BA07"><button class="s" id="rna" type="button">加入</button></div></div>
-    <div><label>服務目標（可之後再加）</label><input id="gl" placeholder="例：助行器從客廳走到臥室"></div>
-  </div>
-  <div class="row" style="margin-top:10px"><button class="p" id="addCase">＋ 新增個案</button></div>
-</div></details>
 
 <details id="planBox" class="t-route" open><summary><span class="nm">🧭 路線規劃</span></summary><div class="body">
 <label>出發地</label>
@@ -382,8 +392,22 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <details class="plain" id="rsaved"><summary><span class="nm" style="font-size:14px">已儲存的車程（<span id="rcnt">0</span> 筆）</span></summary><div id="rtab"></div></details>
 </div></details>
 
+<details id="toolsBox" class="t-case"><summary><span class="nm">＋ 新增・匯入個案</span></summary><div class="body" style="padding-top:4px">
+<details id="addBox" class="t-case"><summary><span class="nm">＋ 新增個案</span></summary><div class="body"><div class="grid">
+    <div><label>姓名</label><input id="nm" placeholder="例：王小明"></div>
+    <div><label>住址</label><input id="ad" placeholder="縣市區路段"></div>
+    <div><label>聯絡電話（可不填）</label><input id="ph" type="tel" inputmode="tel" placeholder="例：0912-345-678"></div>
+    <div><label>CMS 等級（失能等級）</label><select id="cm"><option value="">未填</option><option value="1">第 1 級</option><option value="2">第 2 級</option><option value="3">第 3 級</option><option value="4">第 4 級</option><option value="5">第 5 級</option><option value="6">第 6 級</option><option value="7">第 7 級</option><option value="8">第 8 級</option></select></div>
+    <div><label>預計服務次數</label><input id="pl" type="number" min="1" value="9"></div>
+    <div><label>服務代碼</label><select id="rm"></select><div id="rnew" style="display:none;gap:6px;margin-top:6px"><input id="rnv" placeholder="例：BA07"><button class="s" id="rna" type="button">加入</button></div></div>
+    <div><label>服務目標（可之後再加）</label><input id="gl" placeholder="例：助行器從客廳走到臥室"></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="p" id="addCase">＋ 新增個案</button></div>
+</div></details>
+
 <details id="pdfBox" class="t-case" style="margin-top:8px"><summary><span class="nm" style="font-size:15px">📄 從 PDF 匯入新個案</span></summary><div class="body"><div class="addr" style="margin:0 0 8px">選擇照管系統匯出的「照顧管理評估量表與照顧計畫」PDF。檔案只在你的裝置上讀取，不會上傳。身分證字號、生日、家屬與照顧者的姓名電話、評估者與醫院名稱，都不會帶入。</div><input type="file" id="pdfin" accept="application/pdf,.pdf"><div class="note" id="pdfmsg"></div><div id="pdfpv"></div></div></details>
 <details id="ctBox" class="t-case" style="margin-top:8px"><summary><span class="nm" style="font-size:15px">📇 匯入聯絡資料（電話／地址／CMS）</span></summary><div class="body"><div class="addr" style="margin:0 0 8px">選擇「個案聯絡資料.json」。只更新「未結案」且姓名對得上的個案，已結案的會略過；套用前會先列出變更，讓你勾選確認。檔案只在你的裝置上讀取，不會上傳。</div><input type="file" id="ctin" accept=".json,application/json"><div class="note" id="ctmsg"></div><div id="ctpv"></div></div></details>
+</div></details>
 <div class="row t-case" style="margin-bottom:10px">
   <div style="flex:1;min-width:160px"><label>搜尋</label><input id="q" placeholder="姓名、住址或備註"></div>
   <div><label>篩選</label><select id="f"><option value="all">全部</option><option value="nokey">有未申報的服務</option><option value="open">尚未服務完</option><option value="active">服務中</option><option value="paused">暫停中</option><option value="unclosed" selected>未結案</option><option value="closed">已結案</option></select></div>
@@ -404,7 +428,7 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 </div>
 <details id="bkBox" style="margin-top:10px"><summary><span class="nm" style="font-size:14px">📋 複製貼上備份（下載或匯入檔案失敗時使用）</span></summary><div class="body"><div class="row"><button class="s" id="bkShow">產生備份文字</button><button class="s" id="bkCopy">複製</button><button class="s p" id="bkImp">匯入貼上的文字</button></div><textarea id="bkTxt" rows="5" style="margin-top:10px" placeholder="備份文字會出現在這裡。要匯入時，把備份文字貼在這裡，再按「匯入貼上的文字」"></textarea></div></details>
 </div></details>
-<div class="note">間隔天數 = 與上一次服務日期相差的天數；「距今」= 從最近一次服務到今天。</div>
+<div class="note t-case">間隔天數 = 與上一次服務日期相差的天數；「距今」= 從最近一次服務到今天。</div>
 </div>
 
 <script>
@@ -624,6 +648,27 @@ function rcCopy(){
   var fb=function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){showToast('複製失敗，請手動選取')}document.body.removeChild(a)};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
 }
+var calM='';
+function renderCal(){
+  if(!$('cgrid'))return;
+  if(!calM)calM=today().slice(0,7);
+  var M=calM,p=M.split('-'),y=+p[0],mo=+p[1],first=new Date(y,mo-1,1),start=new Date(y,mo-1,1-first.getDay()),t=today();
+  var done={},pend={},n=0,cs={};
+  cases.forEach(function(c){
+    c.visits.forEach(function(v){if(v.other||v.date.slice(0,7)!==M)return;(done[v.date]=done[v.date]||[]).push(c);n++;cs[c.id]=1});
+    (c.appts||[]).forEach(function(x){if(x.other||x.date.slice(0,7)!==M||(x.status&&x.status!=='pending'))return;if(c.visits.some(function(v){return v.id===x.vid||(v.date===x.date&&!v.other)}))return;(pend[x.date]=pend[x.date]||[]).push({c:c,t:x.time||''})});
+  });
+  $('clabel').textContent=y+' 年 '+mo+' 月';
+  $('csum').textContent='已服務 '+n+' 人次・'+Object.keys(cs).length+' 位個案';
+  var h='<div class="cgd">'+['日','一','二','三','四','五','六'].map(function(d){return '<div class="cgh">'+d+'</div>'}).join('');
+  var rows=Math.ceil((first.getDay()+new Date(y,mo,0).getDate())/7);
+  for(var i=0;i<rows*7;i++){
+    var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),inM=d.getMonth()===mo-1;
+    var chips=(done[k]||[]).map(function(c){return '<span class="cch" data-act="copen" data-id="'+c.id+'">'+esc(c.name)+'</span>'}).join('')+(pend[k]||[]).sort(function(a,b){return a.t<b.t?-1:1}).map(function(o){return '<span class="cch pe" data-act="copen" data-id="'+o.c.id+'">'+esc(o.c.name)+'</span>'}).join('');
+    h+='<div class="cgc'+(inM?'':' out')+(k===t?' td':'')+((d.getDay()===0||d.getDay()===6)?' wk':'')+'"><div class="cgn">'+(k===t?'<b>'+d.getDate()+'</b>':d.getDate())+'</div>'+chips+'</div>';
+  }
+  $('cgrid').innerHTML=h+'</div>';
+}
 function render(){
   var q=document.getElementById("q").value.trim(),f=document.getElementById("f").value;
   var totV=0,totNo=0,curM=today().slice(0,7),B={u:{n:0,m:0,t:0},c:{n:0,m:0,t:0}};
@@ -639,7 +684,7 @@ function render(){
   var pend=0;
   cases.forEach(function(c){var S=csize(c),vs=sorted(c),full=Math.floor(vs.length/S);vs.forEach(function(v,ix){if(!v.other&&Math.floor(ix/S)>=full)pend++});for(var i=1;i<=full;i++){var m=vs[i*S-1].date.slice(0,7),mine=vs.slice((i-1)*S,i*S).filter(function(v){return!v.other}).length;(mm[m]||(mm[m]={n:0,k:0,cs:{},g:0})).g+=mine}});
   $('mnote').textContent='可申報次數＝當月「完成整組」的次數合計（以該組最後一次服務的月份計，不論前幾次是否跨月）。目前未滿組、尚不可申報的服務共 '+pend+' 次。';
-  fillSizes();renderRc();
+  fillSizes();renderRc();renderCal();
   var est={},ivDef=parseInt($('eiv').value,10)||7,tdy=today();
   cases.forEach(function(c){
     if(c.closed||c.paused)return;
@@ -674,7 +719,7 @@ function render(){
   var rt=0,rcn=0;
   cases.forEach(function(c){var k=c.visits.filter(inR).length;rt+=k;if(k)rcn++});
   $('rsum').textContent=rl+'：共服務 '+rt+' 次，涉及 '+rcn+' 位個案（每位個案的次數見卡片標籤）';
-  $('tabs').querySelector('[data-tab="stat"]').innerHTML='<i>📋</i><b>申報統計'+(totNo?'<em>'+totNo+'</em>':'')+'</b>';
+  $('tabs').querySelector('[data-tab="stat"]').innerHTML='<i>📋</i><b>申報'+(totNo?'<em>'+totNo+'</em>':'')+'</b>';
   var ts=$('tms').value,te=$('tme').value,tg={},tT=0,tC=0;
   cases.forEach(function(c){
     var k=c.visits.filter(function(v){var m=v.date.slice(0,7);return!v.other&&(!ts||m>=ts)&&(!te||m<=te)}).length;
@@ -769,7 +814,7 @@ document.getElementById("addCase").onclick=function(){
   var nm=document.getElementById("nm").value.trim();
   if(!nm){document.getElementById("nm").focus();return}
   cases.unshift({id:uid(),name:nm,addr:document.getElementById("ad").value.trim(),planned:Math.max(1,+document.getElementById("pl").value||1),remark:document.getElementById("rm").value.trim(),goals:document.getElementById("gl").value.trim()?[{id:uid(),text:document.getElementById("gl").value.trim(),status:"進行中"}]:[],phone:document.getElementById("ph").value.trim(),cms:document.getElementById("cm").value,visits:[]});
-  ["nm","ad","gl","ph"].forEach(function(i){document.getElementById(i).value=""});document.getElementById("cm").value="";document.getElementById("addBox").open=false;
+  ["nm","ad","gl","ph"].forEach(function(i){document.getElementById(i).value=""});document.getElementById("cm").value="";document.getElementById("addBox").open=false;document.getElementById("toolsBox").open=false;
   save();render();
 };
 document.getElementById("list").addEventListener("click",function(e){
@@ -1001,7 +1046,7 @@ function renderWeek(){
   });
   var sinceOf=function(c){var vs=sorted(c);return vs.length?diff(vs[vs.length-1].date,t):9999};
   none.sort(function(x,y){if(wsort==='zone'){var zx=zoneIdx(x),zy=zoneIdx(y);if(zx!==zy)return zx-zy}var ex=earliestOk(x),ey=earliestOk(y);return ex<ey?-1:ex>ey?1:sinceOf(y)-sinceOf(x)});
-  $('wsum').innerHTML='<div class="stat"><b>'+nb+'</b><span>本週有約</span></div><div class="stat'+(sv?' ok':'')+'"><b>'+sv+'</b><span>本週已服務（'+svV+' 人次）</span></div><div class="stat'+(none.length?' warn':'')+'"><b>'+none.length+'</b><span>本週沒約</span></div><div class="stat"><b>'+skipL.length+'</b><span>本週暫停</span></div><div class="stat'+(unc?' warn':'')+'"><b>'+unc+'</b><span>家屬未確認</span></div>';
+  $('wsum').innerHTML='<div class="stat"><b>'+nb+'</b><span>有約</span></div><div class="stat'+(sv?' ok':'')+'"><b>'+sv+'</b><span>已服務</span></div><div class="stat'+(none.length?' warn':'')+'"><b>'+none.length+'</b><span>沒約</span></div><div class="stat"><b>'+skipL.length+'</b><span>暫停</span></div><div class="stat'+(unc?' warn':'')+'"><b>'+unc+'</b><span>未確認</span></div>';
   var anyOrd=days.some(function(d){return(booked[d]||[]).some(function(o){return o.x.ord!=null})}),h='<div class="wtb"><span class="gh" style="font-size:14px;margin:0">📌 本週有約</span><span class="wtbr">'+(wUnlock&&anyOrd?'<button class="s" data-dact="resetall">↺ 全部依時間排</button>':'')+'<button class="lockb'+(wUnlock?' on':'')+'" data-dact="lock">'+(wUnlock?'🔓 編輯中・按此鎖定':'🔒 已鎖定・按此編輯')+'</button></span></div>'+(wUnlock?'<div class="wtip">✋ 編輯模式：長按卡片或抓 ⠿ 拖曳可換順序、搬到其他天；車程列可用 Google 查分鐘數並存起來。完成記得鎖定。</div>':'');
   days.forEach(function(d){
     var L=booked[d]||[],dd=pd(d),pv=null,S=L.slice().sort(ordCmp);
@@ -1068,6 +1113,8 @@ $('wbody').onclick=function(e){
   save();render();
 };
 $('wct').onclick=$('wbody').onclick;
+$('cprev').onclick=function(){calM=addM(calM||today().slice(0,7),-1);renderCal()};$('cnext').onclick=function(){calM=addM(calM||today().slice(0,7),1);renderCal()};$('cnow').onclick=function(){calM=today().slice(0,7);renderCal()};
+$('cgrid').onclick=function(e){var el=e.target.closest&&e.target.closest('[data-act="copen"]');if(el)openCase(el.getAttribute('data-id'))};
 $('rcm').onchange=renderRc;$('rcprev').onclick=function(){$('rcm').value=addM($('rcm').value||today().slice(0,7),-1);renderRc()};$('rcnext').onclick=function(){$('rcm').value=addM($('rcm').value||today().slice(0,7),1);renderRc()};$('rccopy').onclick=rcCopy;
 $('list').addEventListener('change',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-act')==='rmd'){var c=cs(t.getAttribute('data-id'));if(c){c.remindOn=t.value||'';delete c.ctSnz;save();render()}}});
 $('wct').addEventListener('toggle',function(e){window.ctOpen=e.target.open},true);
@@ -1323,15 +1370,15 @@ function xlColumn(m,R){
   return lines.join('\n');
 }
 function xlCounts(m){
-  var nw=0,old=0,cl=0,alt=0;
+  var nw=0,old=0,cl=0,alt=0,nwN=[],oldN=[],clN=[];
   cases.forEach(function(c){
     var hasV=c.visits.some(function(v){return!v.other&&v.date.slice(0,7)===m}),en=effNew(c);
-    if(en===m)nw++;
-    if(en&&en<m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<m))old++;
+    if(en===m){nw++;nwN.push(c.name)}
+    if(en&&en<m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<m)){old++;oldN.push(c.name)}
     if(en&&en<m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<m))alt++;
-    if(c.closed&&c.closeDate&&c.closeDate.slice(0,7)===m)cl++;
+    if(c.closed&&c.closeDate&&c.closeDate.slice(0,7)===m){cl++;clN.push(c.name)}
   });
-  return{nw:nw,old:old,total:nw+old,cl:cl,alt:alt};
+  return{nw:nw,old:old,total:nw+old,cl:cl,alt:alt,nwN:nwN,oldN:oldN,clN:clN};
 }
 function xlCopy(txt,okMsg){
   var ta=$('xlta');ta.style.display='block';ta.value=txt;ta.select();
@@ -1339,6 +1386,13 @@ function xlCopy(txt,okMsg){
   var fail=function(){$('xlmsg').textContent='瀏覽器不允許自動複製，已把內容放在下方文字框，請手動全選複製（Ctrl/⌘ + A、Ctrl/⌘ + C）。'};
   var legacy=function(){var ok=false;try{ok=document.execCommand('copy')}catch(e){}ok?done():fail()};
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,legacy)}else legacy();
+}
+var xlSel='';
+function xlNames(C){
+  if(!xlSel)return '<div class="addr" style="margin-top:6px">點上面的數字可以看是哪幾位</div>';
+  var L=xlSel==='nw'?C.nwN:xlSel==='old'?C.oldN:xlSel==='cl'?C.clN:C.nwN.concat(C.oldN);
+  var tt={nw:'新案',old:'在案中',total:'服務案量總計（新案＋在案中）',cl:'結案'}[xlSel];
+  return '<div class="card" style="padding:10px 12px;margin-top:8px"><b>'+tt+' '+L.length+' 位</b><div style="margin-top:6px;line-height:1.9">'+(L.length?L.map(function(n){return '<span class="tag" style="margin:2px 4px 2px 0;font-size:14px">'+esc(n)+'</span>'}).join(''):'<span class="addr">沒有</span>')+'</div></div>';
 }
 function renderXl(){
   if(!$('xlm'))return;
@@ -1353,9 +1407,10 @@ function renderXl(){
   if(R.bad.length)pv+='<div class="tag w" style="display:block;margin-top:8px;white-space:normal">⚠ 這些個案無法對應到 Excel 的格子，沒有算進去：'+esc(R.bad.map(function(b){return b.c.name+'（'+(XT.indexOf(b.t)<0?(b.t==='未分類'?'住址沒寫到鄉鎮市':'鄉鎮「'+b.t+'」不在表上'):'')+(!b.k?(XT.indexOf(b.t)<0?'、':'')+'服務代碼不明':'')+'，'+b.n+' 次）'}).join('、'))+'</div>';
   $('xlpv').innerHTML=pv;
   var C=xlCounts(m),cl2=String.fromCharCode(65+mo);
-  $('xlcnt').innerHTML='<div class="stats"><div class="stat"><b>'+C.nw+'</b><span>新案(+)</span></div><div class="stat"><b>'+C.old+'</b><span>在案中(+)</span></div><div class="stat"><b>'+C.total+'</b><span>服務案量總計</span></div><div class="stat"><b>'+C.cl+'</b><span>結案人數</span></div></div><div class="row" style="margin-top:8px"><button class="s p" id="xlc2">複製 新案＋在案中（貼到 '+cl2+'3）</button><button class="s" id="xlc3">複製 結案人數（貼到 '+cl2+'8）</button></div><div class="note">「在案中」＝非'+mo+'月新案、'+mo+'月以前就已在案、到'+mo+'月初還沒結案的所有個案（不論當月有沒有服務；'+mo+'月當月才結案的也算）。服務案量總計＝新案＋在案中。結案人數依結案月份計算。</div>';
+  $('xlcnt').innerHTML='<div class="stats"><div class="stat xls'+(xlSel==='nw'?' on':'')+'" data-xs="nw"><b>'+C.nw+'</b><span>新案(+) ▾</span></div><div class="stat xls'+(xlSel==='old'?' on':'')+'" data-xs="old"><b>'+C.old+'</b><span>在案中(+) ▾</span></div><div class="stat xls'+(xlSel==='total'?' on':'')+'" data-xs="total"><b>'+C.total+'</b><span>服務案量總計 ▾</span></div><div class="stat xls'+(xlSel==='cl'?' on':'')+'" data-xs="cl"><b>'+C.cl+'</b><span>結案人數 ▾</span></div></div><div id="xlnames">'+xlNames(C)+'</div><div class="row" style="margin-top:8px"><button class="s p" id="xlc2">複製 新案＋在案中（貼到 '+cl2+'3）</button><button class="s" id="xlc3">複製 結案人數（貼到 '+cl2+'8）</button></div><div class="note">「在案中」＝非'+mo+'月新案、'+mo+'月以前就已在案、到'+mo+'月初還沒結案的所有個案（不論當月有沒有服務；'+mo+'月當月才結案的也算）。服務案量總計＝新案＋在案中。結案人數依結案月份計算。</div>';
 }
 $('xlBox').onclick=function(e){
+  var st=e.target.closest&&e.target.closest('[data-xs]');if(st){var k=st.getAttribute('data-xs');xlSel=xlSel===k?'':k;renderXl();return}
   var id=e.target.id;if(id!=='xlc1'&&id!=='xlc2'&&id!=='xlc3')return;
   var m=$('xlm').value||today().slice(0,7),mo=+m.slice(5);
   if(id==='xlc1')xlCopy(xlColumn(m,xlCalc(m)),'已複製 '+mo+'月欄。請到 Excel 點選該月份欄第 2 列的那一格貼上。');
@@ -1912,7 +1967,7 @@ $('pdfpv').onclick=function(e){
   var gl=$('pi_goal').value.trim();
   var c={id:uid(),name:nm,addr:$('pi_addr').value.trim(),phone:$('pi_ph').value.trim(),agent:$('pi_ag').value.trim(),cms:$('pi_cms').value,remark:$('pi_code').value,planned:Math.max(1,parseInt($('pi_pl').value,10)||1),goals:gl?[{id:uid(),text:gl,status:'進行中'}]:[],visits:[]};
   if(SHOW_ICF&&$('pi_icf')&&$('pi_icf').checked){var I=JSON.parse(JSON.stringify(r.icf));if(!I.goal)I.goal=gl;c.icf=I}
-  cases.unshift(c);pdfData=null;$('pdfpv').innerHTML='';pdfMsg('');$('pdfBox').open=false;
+  cases.unshift(c);pdfData=null;$('pdfpv').innerHTML='';pdfMsg('');$('pdfBox').open=false;$('toolsBox').open=false;
   save();render();
   showToast('✔ 已加入個案「'+esc(nm)+'」'+(c.icf?'，並建立 ICF 架構雛形（在「本週深入研究」可以編輯）':''));
 };
