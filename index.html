@@ -344,6 +344,49 @@ details.plain>summary{padding:8px 0}
 .dl .apc{-webkit-touch-callout:none}
 .dl.dragging .apc{user-select:none;-webkit-user-select:none}
 body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
+
+/* ===== v2 版面：手機精簡、電腦加寬 ===== */
+details[data-id]>summary{padding:13px 40px 13px 14px}
+.cr1{display:flex;align-items:center;gap:8px;min-width:0}
+.cr1 .nm{font-size:18px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr1 .tag{flex:none}
+.crp{margin-left:auto;flex:none;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.crp b{font-size:20px;color:var(--tx)}
+.cr2{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:5px;font-size:13px;color:var(--mut)}
+.cr2 b{color:var(--tx);font-variant-numeric:tabular-nums}
+.crw{color:var(--warn);font-weight:600}
+details[data-id]>summary .bar{height:5px;margin-top:9px}
+details[data-id]>summary::after{top:14px}
+.ov{padding:6px 0 10px;border-bottom:1px dashed var(--line);margin-bottom:10px}
+.ov .chips{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;margin-top:8px}
+.ov .cg{margin-top:4px}
+.ov .mk.warn{display:none}
+#qrow{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);padding:8px 0 6px;margin:0 0 8px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
+#qrow label{display:none}
+#qrow input,#qrow select{height:42px}
+.apc{padding:12px 14px;border-radius:14px}
+.ap1{row-gap:8px}
+.ap2{margin-top:8px}
+.ap3{margin-top:10px;gap:8px}
+.ap3 button.p{flex:1;min-height:42px;font-size:15px}
+.ap3 button.cfb{min-height:42px}
+.dl{gap:10px!important}
+@media(max-width:600px){
+  .drow{flex-direction:column!important;gap:8px!important;padding:14px 4px!important}
+  .drow>div:first-child{width:auto!important;display:flex;align-items:baseline;gap:10px}
+  .drow>div:first-child b{font-size:17px}
+  .wr{padding:14px 0}
+  .wl1 b{font-size:17px}
+  .wl2{margin-top:10px}
+  .drow:has(.emp){flex-direction:row!important;align-items:center;padding:8px 4px!important}
+  .drow:has(.emp)>div:first-child{width:130px!important;flex:none}
+}
+@media(min-width:900px){
+  .wrap{max-width:1040px}
+  .tabs{left:50%;right:auto;transform:translateX(-50%);width:min(680px,94vw);border:1px solid var(--line);border-bottom:none;border-radius:16px 16px 0 0}
+  .drow{padding:12px 8px!important}
+  body[data-tab="week"] .wr{padding:14px 4px}
+}
 </style>
 </head>
 <body data-tab="case">
@@ -408,13 +451,13 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <details id="pdfBox" class="t-case" style="margin-top:8px"><summary><span class="nm" style="font-size:15px">📄 從 PDF 匯入新個案</span></summary><div class="body"><div class="addr" style="margin:0 0 8px">選擇照管系統匯出的「照顧管理評估量表與照顧計畫」PDF。檔案只在你的裝置上讀取，不會上傳。身分證字號、生日、家屬與照顧者的姓名電話、評估者與醫院名稱，都不會帶入。</div><input type="file" id="pdfin" accept="application/pdf,.pdf"><div class="note" id="pdfmsg"></div><div id="pdfpv"></div></div></details>
 <details id="ctBox" class="t-case" style="margin-top:8px"><summary><span class="nm" style="font-size:15px">📇 匯入聯絡資料（電話／地址／CMS）</span></summary><div class="body"><div class="addr" style="margin:0 0 8px">選擇「個案聯絡資料.json」。只更新「未結案」且姓名對得上的個案，已結案的會略過；套用前會先列出變更，讓你勾選確認。檔案只在你的裝置上讀取，不會上傳。</div><input type="file" id="ctin" accept=".json,application/json"><div class="note" id="ctmsg"></div><div id="ctpv"></div></div></details>
 </div></details>
-<div class="row t-case" style="margin-bottom:10px">
+<div class="row t-case" id="qrow" style="margin-bottom:8px">
   <div style="flex:1;min-width:160px"><label>搜尋</label><input id="q" placeholder="姓名、住址或備註"></div>
   <div><label>篩選</label><select id="f"><option value="all">全部</option><option value="nokey">有未申報的服務</option><option value="open">尚未服務完</option><option value="active">服務中</option><option value="paused">暫停中</option><option value="unclosed" selected>未結案</option><option value="closed">已結案</option></select></div>
-  <details style="flex-basis:100%;margin:0"><summary><span class="nm" style="font-size:14px">⚙ 分組與統計期間</span></summary><div class="row body" style="padding-top:0"><div><label>分組方式</label><select id="gb"><option value="sn">依姓氏</option><option value="tw">依鄉鎮市</option><option value="none">不分組</option></select></div>
+</div>
+<details class="t-case" style="margin:0 0 10px"><summary><span class="nm" style="font-size:14px">⚙ 分組與統計期間</span></summary><div class="row body" style="padding-top:0"><div><label>分組方式</label><select id="gb"><option value="sn">依姓氏</option><option value="tw">依鄉鎮市</option><option value="none">不分組</option></select></div>
   <div><label>服務次數：起始月</label><input type="month" id="ms" placeholder="2026-11"></div>
   <div><label>結束月</label><input type="month" id="me" placeholder="2026-11"></div></div></details>
-</div>
 
 <div class="note t-case" id="rsum" style="margin:-2px 0 10px"></div>
 <div id="list" class="t-case"></div>
@@ -502,7 +545,7 @@ function apRow(o,t){
   else if(st==='missed')acts='<button class="s" data-act="wdone" '+id+'>改為已服務</button><button class="s lk" data-act="wunmiss" '+id+'>恢復待服務</button><button class="s lk" data-act="wcan" '+id+'>取消預約</button>';
   else acts=(x.cf?'':'<button class="s cfb" data-act="wcf" '+id+'>☐ 標記：家屬已確認</button>')+'<button class="s p" data-act="wdone" '+id+'>✔ 已服務</button><details class="apmn"><summary title="更多">⋯</summary><div class="apmb">'+(x.cf?'<button class="s lk" data-act="wcf" '+id+'>↩ 改回「尚未確認」</button>':'')+'<button class="s lk" data-act="wmiss" '+id+'>✖ 沒服務到</button><button class="s lk" data-act="wcan" '+id+'>取消預約</button>'+(c.closed?'':'<button class="s lk" data-act="wcl" '+id+'>結案</button>')+'</div></details>';
   if(st!=='pending'&&!c.closed)acts+='<button class="s lk" data-act="wcl" '+id+'>結案</button>';
-  return '<div class="apc '+(st==='done'?'done':st==='missed'?'miss':'pend'+(x.cf?'':' unc'))+'" data-ap="'+x.id+'" data-cid="'+c.id+'"'+(x.cf&&st==='pending'?' data-cf="1"':'')+'><div class="ap1">'+(x.cf&&st==='pending'?'<span class="dh lkd" title="家屬已確認，不能拖曳">🔒</span>':'<span class="dh" title="按住拖曳調整順序">⠿</span>')+timeBox(c,x)+zq(c)+'<b class="lkn" data-act="wopen" data-id="'+c.id+'" title="點一下看個案資料">'+esc(c.name)+'</b>'+(c.closed?'<span class="tag" style="flex:none">已結案</span>':'')+(st==='pending'?'<span class="cfp '+(x.cf?'ok':'w')+'">'+(x.cf?'✔ 家屬已確認':'⏳ 尚未跟家屬確認')+'</span>':'')+'<span class="apsp"></span>'+badge+'</div>'+(st==='pending'?'<div class="ap2 apinfo">'+fastTag(c,x.id)+prefTag(c)+'</div>':'')+(hints?'<div class="ap2">'+hints+'</div>':'')+'<div class="ap3">'+acts+'</div>'+clPanel(c,true)+(wmiss[x.id]?'<div style="font-size:13px;margin-top:8px">未服務原因：'+REASONS.map(function(r){return '<button class="s" data-act="wmr" '+id+' data-r="'+r+'">'+r+'</button>'}).join(' ')+' <button class="s" data-act="wmback" '+id+'>返回</button></div>':'')+'</div>'
+  return '<div class="apc '+(st==='done'?'done':st==='missed'?'miss':'pend'+(x.cf?'':' unc'))+'" data-ap="'+x.id+'" data-cid="'+c.id+'"'+(x.cf&&st==='pending'?' data-cf="1"':'')+'><div class="ap1">'+(x.cf&&st==='pending'?'<span class="dh lkd" title="家屬已確認，不能拖曳">🔒</span>':'<span class="dh" title="按住拖曳調整順序">⠿</span>')+timeBox(c,x)+zq(c)+'<b class="lkn" data-act="wopen" data-id="'+c.id+'" title="點一下看個案資料">'+esc(c.name)+'</b>'+(c.closed?'<span class="tag" style="flex:none">已結案</span>':'')+'<span class="apsp"></span>'+badge+'</div>'+(st==='pending'?'<div class="ap2"><span class="cfp '+(x.cf?'ok':'w')+'">'+(x.cf?'✔ 家屬已確認':'⏳ 尚未跟家屬確認')+'</span></div><div class="ap2 apinfo">'+fastTag(c,x.id)+prefTag(c)+'</div>':'')+(hints?'<div class="ap2">'+hints+'</div>':'')+'<div class="ap3">'+acts+'</div>'+clPanel(c,true)+(wmiss[x.id]?'<div style="font-size:13px;margin-top:8px">未服務原因：'+REASONS.map(function(r){return '<button class="s" data-act="wmr" '+id+' data-r="'+r+'">'+r+'</button>'}).join(' ')+' <button class="s" data-act="wmback" '+id+'>返回</button></div>':'')+'</div>'
 }
 function tmin(t){var a=(t||'').split(':');return a.length<2?null:(+a[0])*60+(+a[1])}
 var tUndo=null,dayCache={},DR=null,wUnlock=false,lgOpen={};
@@ -780,9 +823,7 @@ function render(){
     var goalH=gs.length?'<div class="cg">'+gs.slice(0,2).map(function(g){return '<span class="gi">'+(g.status==="已達成"?'✔ <s style="color:var(--mut)">'+esc(g.text)+'</s>':(g.status==="需調整"?'⚠ ':'🎯 ')+esc(g.text))+'</span>'}).join('')+(gs.length>2?'<span class="gi" style="color:var(--mut)">… 另 '+(gs.length-2)+' 個目標</span>':'')+'</div>':'<div class="cg" style="color:var(--warn)">🎯 尚未設定目標</div>';
     var keyH=nok?'<div class="mk warn">⚠ '+nok+' 筆未申報</div>':(mineN>0?'<div class="mk ok">✔ 申報已完成</div>':'<div class="mk none">尚無可申報</div>');
     h+='<details class="'+(c.paused||c.closed?'paused':(nok?'nok':''))+'" data-id="'+c.id+'"'+(openIds[c.id]?' open':'')+'><summary>'+
-      '<div class="ch">'+zq(c)+'<span class="nm">'+esc(c.name)+'</span>'+(c.closed?'<span class="tag">✔ 已結案</span>':c.paused?'<span class="tag w">⏸ 暫停中</span>':'')+(skipW?'<span class="tag w">⏸ 本週暫停</span>':'')+'<button class="s sp" data-act="cl" data-id="'+c.id+'">'+(c.closed?'↩ 重新開案':'結案')+'</button></div>'+clPanel(c,false)+
-      '<div class="cm"><div class="mc"><b>'+vs.length+'</b><span class="u"> / '+c.planned+' 次'+(oc?'（含他人 '+oc+'）':'')+'</span><div class="bar"><i style="width:'+pct+'%"></i></div></div><div class="chips">'+mqH+keyH+'</div></div>'+nxH+goalH+
-      '<div class="cx ctg">'+xs.map(function(x){return '<span class="tg'+(x.indexOf('🚫')===0?' w':'')+'">'+x+'</span>'}).join('')+'</div></summary><div class="body">'+
+      '<div class="cr1">'+zq(c)+'<span class="nm">'+esc(c.name)+'</span>'+(c.closed?'<span class="tag">✔ 已結案</span>':c.paused?'<span class="tag w">⏸ 暫停中</span>':'')+(skipW?'<span class="tag w">⏸ 本週暫停</span>':'')+'<span class="crp"><b>'+vs.length+'</b> / '+c.planned+' 次</span></div>'+'<div class="cr2">'+(c.closed?'':(na?'<span>📌 <b>'+na.date.slice(5).replace('-','/')+(na.time?' '+na.time:'')+'</b></span>':'<span class="none">📌 尚無預約</span>')+(since!=null&&!c.paused?'<span>⏱ '+since+' 天前服務</span>':''))+(nok?'<span class="crw">⚠ '+nok+' 筆未申報</span>':'')+'</div>'+'<div class="bar"><i style="width:'+pct+'%"></i></div></summary><div class="body"><div class="ov">'+goalH+'<div class="chips">'+mqH+keyH+'</div><div class="cx ctg">'+xs.map(function(x){return '<span class="tg'+(x.indexOf('🚫')===0?' w':'')+'">'+x+'</span>'}).join('')+'</div></div>'+
       (aedit[c.id]?'<div style="margin-bottom:8px"><label>住址</label><div class="row" style="align-items:center"><div style="flex:1;min-width:180px"><input id="ai_'+c.id+'" value="'+esc(c.addr||'')+'" placeholder="縣市區路段"></div><button class="p s" data-act="as" data-id="'+c.id+'">儲存</button><button class="s" data-act="ax" data-id="'+c.id+'">取消</button></div></div>':'<div class="addr" style="margin-bottom:6px;font-size:12px">📍 '+esc(c.addr||'（未填住址）')+'・'+esc(tw(c.addr))+' <button class="s" data-act="ae" data-id="'+c.id+'">✎ 編輯</button>'+(c.addr?' <button class="s" data-act="acp" data-id="'+c.id+'">📋 複製地址</button> <a class="btn" style="padding:5px 10px;font-size:12px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(c.addr)+'">🗺 Google 地圖</a>':'')+'</div>')+
       (c.closed?'<div class="row" style="margin:2px 0 8px;align-items:end"><div><label>結案月份（可修改）</label><input type="month" data-act="ccm" data-id="'+c.id+'" value="'+esc((c.closeDate||'').slice(0,7))+'"></div>'+(c.closeReason?'<div class="addr" style="margin:0 0 8px">原因：'+esc(c.closeReason)+'</div>':'')+'</div>':'')+
       (c.paused?'<div class="addr" style="color:var(--warn)">暫停日期：'+esc(c.pauseDate||"")+(c.pauseReason?'｜原因：'+esc(c.pauseReason):'')+'</div><div class="addr">⏰ 提醒聯繫日 <input type="date" data-act="rmd" data-id="'+c.id+'" value="'+esc(c.remindOn||'')+'" style="width:auto;display:inline-block;padding:3px 6px"> <span style="opacity:.7">（到期會出現在週視圖的「該聯絡」，不用可清空）</span></div>':'')+
@@ -810,7 +851,7 @@ function render(){
       '<button class="p s" data-act="av" data-id="'+c.id+'">＋ 加入</button>'+
       (c.closed?'':'<button class="s" data-act="tp" data-id="'+c.id+'">'+(c.paused?'恢復服務':'暫停個案')+'</button>')+(c.closed||c.paused?'':'<button class="s" data-act="tp2" data-id="'+c.id+'">⏸ 暫停・2 週後提醒</button>')+
       '<button class="s" data-act="cl" data-id="'+c.id+'">'+(c.closed?'重新開案':'結案')+'</button>'+
-      ''+(cask[c.id]==='dc'?'<span class="tag w" style="flex:none">⚠ 刪除後無法復原</span><button class="s" data-act="dcy" data-id="'+c.id+'">確定刪除</button><button class="s" data-act="dcx" data-id="'+c.id+'">取消</button>':'<button class="s" data-act="dc" data-id="'+c.id+'">刪除此個案</button>')+'</div></div></details>';
+      ''+(cask[c.id]==='dc'?'<span class="tag w" style="flex:none">⚠ 刪除後無法復原</span><button class="s" data-act="dcy" data-id="'+c.id+'">確定刪除</button><button class="s" data-act="dcx" data-id="'+c.id+'">取消</button>':'<button class="s" data-act="dc" data-id="'+c.id+'">刪除此個案</button>')+'</div>'+clPanel(c,false)+'</div></details>';
   });
   Object.keys(cnt).forEach(function(k){h=h.replace('<!--c:'+esc(k)+'-->',cnt[k])});
   document.getElementById("list").innerHTML=h||'<div class="card empty">'+(cases.length?"沒有符合的個案":"先在上方新增第一位個案")+'</div>';
