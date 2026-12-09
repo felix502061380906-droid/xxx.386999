@@ -2064,6 +2064,7 @@ load();render();
 var FB={k:'AIzaSyANR9SkM2LM0y4tMcH89Cj149dkR8CElVE',p:'project-6753343520751741193'},SYK='ltc_sync',SY={},idTok='',idExp=0,syBusy=false,syT=0,syApply=false,syLastTry=0;
 try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{}}catch(e){SY={}}
 SY.m=SY.m||{c:{},t:{},x:null};
+if(SY.v!==2){SY.v=2;SY.f=0;SY.m.c={};SY.m.x=null}
 function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
 function hs(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);return(h>>>0).toString(36)+'.'+s.length}
 function u8b(u){var s='',i=0;for(;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
@@ -2113,16 +2114,18 @@ function syncNow(manual){
   if(!navigator.onLine){syStat('離線','目前沒有網路，連線後會自動同步。');return Promise.resolve()}
   var ae=document.activeElement;if(!manual&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){syncSoon(5000);return Promise.resolve()}
   syBusy=true;syLastTry=Date.now();syStat('同步中…');
-  var now=Date.now(),M=SY.m,first=!SY.f,up=0,dn=0,rm=0,changed=false,lc={},R={},jobs=[];
-  if(first){try{localStorage.setItem('ltc_presync_bak',JSON.stringify(cases))}catch(e){}}
+  var now=Date.now(),M=SY.m,first=!SY.f,up=0,dn=0,rm=0,mp=0,hv=0,changed=false,lc={},R={},jobs=[];
+  if(first&&!lsg('ltc_presync_bak')){try{localStorage.setItem('ltc_presync_bak',JSON.stringify(cases))}catch(e){}}
   cases.forEach(function(c){var j=JSON.stringify(c),h=hs(j),m=M.c[c.id];lc[c.id]=j;if(!m)M.c[c.id]={h:h,t:first?0:now};else if(m.h!==h){m.h=h;m.t=now}});
   Object.keys(M.c).forEach(function(id){if(lc[id]==null){M.t[id]=now;delete M.c[id]}});
+  function sc(c){var v=(c.visits||[]).length,d=0;(c.appts||[]).forEach(function(a){if(a.status==='done')d++});return v*1000+d*10+(c.appts||[]).length}
   function cur(id){for(var i=0;i<cases.length;i++)if(cases[i].id===id)return i;return-1}
   function push(id){return syEnc(lc[id]).then(function(c){return fs('cases/'+id,'PATCH',fsDoc(c,M.c[id].t,false))}).then(function(){up++})}
   function adopt(id,r){return syDec(r.d).then(function(j){var o=JSON.parse(j),i=cur(id);if(i>=0&&JSON.stringify(cases[i])!==lc[id])return;var j2=JSON.stringify(o);if(i>=0){if(lc[id]!==j2){cases[i]=o;changed=true;dn++}}else{cases.push(o);changed=true;dn++}M.c[id]={h:hs(j2),t:r.t};delete M.t[id]})}
   function one(id){var r=R[id],hasL=lc[id]!=null,l=hasL?M.c[id]:null,tb=M.t[id];
     if(hasL){
-      if(!r)return push(id);
+      if(!r){if(!l.t)l.t=now;return push(id)}
+      if(first&&!r.del)return syDec(r.d).then(function(j){var o=JSON.parse(j);if(hs(JSON.stringify(o))===l.h){l.t=r.t;return}if(sc(JSON.parse(lc[id]))>sc(o)){l.t=now;return push(id)}return adopt(id,r)});
       if(r.t>l.t){
         if(r.del){var i=cur(id);if(i>=0&&JSON.stringify(cases[i])===lc[id]){cases.splice(i,1);changed=true;rm++;delete M.c[id];M.t[id]=r.t}return}
         return adopt(id,r)}
@@ -2133,7 +2136,7 @@ function syncNow(manual){
     if(tb&&tb>r.t)return fs('cases/'+id,'PATCH',fsDoc('',tb,true)).then(function(){up++});
     return adopt(id,r)}
   function runAll(i){if(i>=jobs.length)return Promise.resolve();var part=jobs.slice(i,i+5).map(function(f){return f()});return Promise.all(part).then(function(){return runAll(i+5)})}
-  return fsList('cases').then(function(docs){
+  return fsGet('meta/head').then(function(h){hv=h?fsRd(h).t:0;return fsList('cases')}).then(function(docs){
     docs.forEach(function(x){R[x.name.split('/').pop()]=fsRd(x)});
     var ids={};Object.keys(lc).concat(Object.keys(R),Object.keys(M.t)).forEach(function(i){ids[i]=1});
     Object.keys(ids).forEach(function(id){jobs.push(function(){return one(id)})});
@@ -2142,9 +2145,12 @@ function syncNow(manual){
     return fsGet('meta/misc').then(function(doc){
       var ms=syMisc(),mh=hs(ms),rd=doc?fsRd(doc):null,x=M.x;
       if(!x||x.h!==mh)x=M.x={h:mh,t:(first&&rd)?0:now};
-      if(!rd||x.t>rd.t){return syEnc(ms).then(function(c){return fs('meta/misc','PATCH',fsDoc(c,x.t,false))})}
+      if(!rd||x.t>rd.t){return syEnc(ms).then(function(c){return fs('meta/misc','PATCH',fsDoc(c,x.t,false))}).then(function(){mp=1})}
       if(rd.t>x.t){return syDec(rd.d).then(function(j){syApply=true;try{syMiscApply(j)}finally{syApply=false}M.x={h:hs(syMisc()),t:rd.t};changed=true})}
     })
+  }).then(function(){
+    if(up||mp){var hn=Date.now();return fs('meta/head','PATCH',fsDoc('',hn,false)).then(function(){SY.seen=hn})}
+    SY.seen=hv;
   }).then(function(){
     SY.f=1;SY.last=Date.now();sySave();
     if(changed){syApply=true;try{_sv();render()}finally{syApply=false}}
@@ -2170,7 +2176,8 @@ $('syNow').onclick=function(){syncNow(true)};
 $('syOff').onclick=function(){if(!confirm('登出後這台裝置不會再自動同步（本機資料保留）。確定嗎？'))return;SY.rt='';SY.ek='';idTok='';sySave();syUI();syMsg('已登出。')};
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-syLastTry>15000)syncNow()});
 window.addEventListener('online',function(){syncNow()});
-setInterval(function(){if(!document.hidden&&Date.now()-syLastTry>240000)syncNow()},60000);
+function syPoll(){if(syBusy||!SY.rt||!SY.ek||document.hidden||!navigator.onLine)return;fsGet('meta/head').then(function(h){var v=h?fsRd(h).t:0;if(v!==(SY.seen||0))syncNow()}).catch(function(){})}
+setInterval(syPoll,30000);window.addEventListener('focus',syPoll);
 syUI();if(SY.rt&&SY.ek){syStat(SY.last?'已同步':'待同步');setTimeout(function(){syncNow()},800)}
 })();
 </script>
