@@ -401,7 +401,7 @@ details[data-id]>summary::after{top:14px}
 
 <div class="stats" id="stats"></div>
 <div class="t-cal"><div class="row" style="align-items:center;margin-bottom:8px"><button id="cprev">◀</button><div id="clabel" style="flex:1;text-align:center;font-weight:700;font-size:17px"></div><button id="cnext">▶</button></div><div class="row" style="margin-bottom:8px;align-items:center"><button class="s" id="cnow">回到本月</button><span class="addr" id="csum" style="margin:0 0 0 auto"></span></div><div id="cgrid"></div><div class="addr" style="margin-top:8px"><span class="cch">已服務</span>　<span class="cch pe">已預約（還沒服務）</span>　點名字可看個案資料</div></div>
-<div class="t-todo"><div class="card" style="padding:12px"><div class="row" style="align-items:end"><div style="flex:1;min-width:200px"><label>新增待辦</label><input id="tdt" placeholder="例：回覆家屬、補登申報…（按 Enter 會先跟你確認）"></div><button class="p" id="tda">＋ 加入</button></div><div class="row" style="margin-top:8px;align-items:center" id="tdq"><button class="s" data-q="0">今天</button><button class="s" data-q="1">明天</button><button class="s" data-q="7">下週</button><input type="date" id="tdd" style="width:auto" title="到期日（可不填）"><select id="tdc" style="width:auto;max-width:150px"></select><label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--tx);margin:0"><input type="checkbox" id="tds" style="width:auto">⭐ 重要</label></div></div><div id="tdcf"></div><div id="tdl"></div></div>
+<div class="t-todo"><div class="card" style="padding:12px"><div class="row" style="align-items:end"><div style="flex:1;min-width:200px"><label>新增待辦</label><input id="tdt" placeholder="例：回覆家屬、補登申報…（按 Enter 會先跟你確認）"></div><button class="p" id="tda">＋ 加入</button></div><div class="row" style="margin-top:8px;align-items:center" id="tdq"><button class="s" data-q="0">今天</button><button class="s" data-q="1">明天</button><button class="s" data-q="7">下週</button><input type="date" id="tdd" style="width:auto" title="到期日（可不填）"><select id="tdc" style="width:auto;max-width:150px"></select><label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--tx);margin:0"><input type="checkbox" id="tds" style="width:auto">⭐ 重要</label></div></div><div id="tdcf"></div><div id="tdl"></div><details id="icsBox" style="margin-top:14px"><summary><span class="nm" style="font-size:14px">📲 加入手機行事曆（跳通知）</span></summary><div class="body"><div class="addr" style="margin:0 0 8px">把「有日期的未完成待辦」和「設了提醒日的暫停個案（該聯絡）」匯出到手機行事曆，當天早上 9:00 由行事曆跳通知。事件上只放待辦文字和個案名字，沒有地址、電話。</div><div class="row" style="margin-top:0"><button class="p" id="icsgo">📲 匯出並加入行事曆</button></div><div class="note" id="icsmsg"></div><div class="note">在網頁裡改了待辦或提醒日之後，要再匯出一次；重複匯出會更新原本的事件，不會重複新增。</div></div></details></div>
 <div class="t-week"><div class="row" style="align-items:center;margin-bottom:10px"><button id="wprev">◀ 上週</button><div id="wlabel" style="flex:1;text-align:center;font-weight:600;min-width:140px"></div><button id="wnext">下週 ▶</button></div><div class="row" style="margin-bottom:10px"><button class="s" id="wnow">回到本週</button></div><div class="t-week card" id="fcTrig" style="padding:12px;margin-bottom:12px;cursor:pointer"><div class="row" style="align-items:center"><b>🔎 本週深入研究</b><span class="addr" id="fcsum" style="margin:0;flex:1;min-width:120px"></span><button class="s p" id="fcopen">開啟 ▸</button></div></div>
 <div class="stats" id="wsum"></div><div id="wct"></div><div id="wbody"></div></div>
 <details id="rcBox" class="t-stat" open><summary><span class="nm">📋 當月申報名單</span><span class="tag" id="rcsum"></span></summary><div class="body"><div class="row" style="align-items:center;margin-bottom:8px"><button class="s" id="rcprev">◀</button><input type="month" id="rcm" style="width:auto"><button class="s" id="rcnext">▶</button><button class="p" id="rccopy" style="margin-left:auto">📋 一鍵複製</button></div><div id="rclist"></div><details style="margin-top:8px"><summary class="addr" style="cursor:pointer">規則說明</summary><div class="note">① 成組核銷：該月完成一整組（例 CA07＝3 次）→ 只寫名字。② 沒成組的服務，最晚要在「服務月＋1 個月」核銷 → 寫「名字*次數」。③ 結案：結案當月把剩下的服務全部換算成次數核銷。④ 暫停（含住院）超過 1 個月：把沒成組的服務寫次數核銷。一組的次數已包含另一專業的服務（例：CB04 一組 6 次）。結案時剛好整組只寫名字。</div></details></div></details>
@@ -1371,6 +1371,28 @@ function renderTodo(){
   $('tdl').innerHTML=h;
   $('tabs').querySelector('[data-tab="todo"]').innerHTML='<i>✅</i><b>待辦'+(urgent?'<em>'+urgent+'</em>':'')+'</b>';
 }
+
+function icsEsc(t){return String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function icsFold(l){var o=[],a=Array.from(l);while(a.length>24){o.push(a.splice(0,24).join(''))}o.push(a.join(''));return o.join('\r\n ')}
+function icsItems(){
+  var t=today(),L=[];
+  todos.forEach(function(x){if(x.done||!x.due||x.due<t)return;var c=x.cid?cs(x.cid):null;L.push({uid:'td-'+x.id,d:x.due,sum:(x.star?'⭐ ':'✅ ')+x.text+(c?'（'+c.name+'）':''),desc:'待辦'})});
+  cases.forEach(function(c){if(c.closed||!c.paused||!c.remindOn||c.remindOn<t)return;L.push({uid:'rm-'+c.id+'-'+c.remindOn,d:c.remindOn,sum:'📞 該聯絡：'+c.name,desc:'暫停個案，提醒聯繫'})});
+  return L}
+function icsBuild(L){
+  var st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ltc-case-record//TW','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  L.forEach(function(e){var d=e.d.replace(/-/g,'');
+    o.push('BEGIN:VEVENT','UID:'+e.uid+'@ltc-case-record','DTSTAMP:'+st,'DTSTART:'+d+'T090000','DTEND:'+d+'T093000',icsFold('SUMMARY:'+icsEsc(e.sum)),icsFold('DESCRIPTION:'+icsEsc(e.desc)),'BEGIN:VALARM','ACTION:DISPLAY',icsFold('DESCRIPTION:'+icsEsc(e.sum)),'TRIGGER:PT0S','END:VALARM','END:VEVENT')});
+  o.push('END:VCALENDAR');return o.join('\r\n')+'\r\n'}
+function icsExport(){
+  var L=icsItems(),m=$('icsmsg');
+  if(!L.length){m.textContent='目前沒有可匯出的項目：待辦要設定日期，暫停個案要設定提醒日。';return}
+  var txt=icsBuild(L),name='個案提醒.ics',blob=new Blob([txt],{type:'text/calendar'}),done=function(){m.textContent='已匯出 '+L.length+' 項。若沒有自動跳出「加入行事曆」，請到「檔案／下載項目」點開 '+name+'。'};
+  try{var f=new File([blob],name,{type:'text/calendar'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'個案提醒'}).then(done,function(e){if(e&&e.name==='AbortError')return;dl()});return}}catch(e){}
+  dl();
+  function dl(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);document.body.removeChild(a)},2000);done()}
+}
+$('icsgo').onclick=icsExport;
 $('tda').onclick=addTodo;
 $('tdt').onkeydown=function(e){if(e.key==='Enter')addTodo()};
 $('tdq').onclick=function(e){var q=e.target.getAttribute&&e.target.getAttribute('data-q');if(q!==null&&q!==undefined)$('tdd').value=addD(today(),+q)};
