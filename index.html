@@ -592,7 +592,8 @@ function prefTxt(c){var q=c.pref;if(!q)return '';var d=(q.d||[]).slice().sort(fu
 function prefTag(c){var t=prefTxt(c);return (t?'<span class="tag" style="flex:none" title="個案偏好">🗓 偏好 '+esc(t)+'</span>':'')+naTag(c)}
 function prefEdit(c){return prefEdit0(c)+naEdit(c)}
 function prefEdit0(c){var q=c.pref||{},d=q.d||[];return '<div class="gh" style="margin-top:4px">🗓 偏好約訪時間（星期幾、幾點，可複選）</div><div class="pf" style="margin-bottom:8px">'+[1,2,3,4,5,6,0].map(function(i){return '<button class="s'+(d.indexOf(i)>=0?' p':'')+'" data-act="pfd" data-id="'+c.id+'" data-w="'+i+'">'+WD[i]+'</button>'}).join('')+'<button class="tpb'+(q.t?'':' e')+'" data-tp="pref" data-id="'+c.id+'">'+(q.t?'🕒 '+esc(q.t):'＋ 偏好時間')+'</button><input data-act="pfn" data-id="'+c.id+'" value="'+esc(q.n||'')+'" placeholder="補充（例：下午、不要太早）" style="flex:1;min-width:140px"></div>'}
-function load(){try{var s=localStorage.getItem(KEY);cases=s?JSON.parse(s):[]}catch(e){cases=[]}}
+function load(){try{var s=localStorage.getItem(KEY);cases=s?JSON.parse(s):[]}catch(e){cases=[]}
+  try{var td=today(),ch=0;cases.forEach(function(c){if(!c.addedAt&&!(c.visits&&c.visits.length)&&!c.closed&&!c.newMonth){c.addedAt=td;ch=1}});if(ch)localStorage.setItem(KEY,JSON.stringify(cases))}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cases))}catch(e){}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pd(s){var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
@@ -731,7 +732,7 @@ function render(){
   var nk='';
   sortedCases().forEach(function(c){
     var u=sorted(c).filter(function(v){return!v.keyed&&!v.other});if(!u.length)return;
-    nk+='<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center">'+zq(c)+'<b>'+esc(c.name)+'</b>'+(c.closed?'<span class="tag">已結案</span>':'')+'<span class="tag w">'+u.length+' 筆未申報</span><button class="s" data-act="nka" data-id="'+c.id+'">全部已 Key</button></div><div style="margin-top:4px">'+u.map(function(v){var d=pd(v.date);return '<label style="display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin:2px 4px 2px 0;font-size:13px;color:var(--tx);cursor:pointer"><input type="checkbox" style="width:auto" data-act="nk" data-id="'+c.id+'" data-v="'+v.id+'">'+(d.getMonth()+1)+'/'+d.getDate()+'（週'+WD[d.getDay()]+'）</label>'}).join('')+'</div></div>';
+    nk+='<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center">'+zq(c)+'<b>'+esc(c.name)+'</b>'+(c.closed?'<span class="tag">已結案</span>':'')+'<span class="tag w">'+u.length+' 筆未申報</span><button class="s" data-act="nka" data-id="'+c.id+'">全部已 Key</button></div><div style="margin-top:4px">'+u.map(function(v){var d=pd(v.date);return '<label style="display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin:2px 4px 2px 0;font-size:13px;color:var(--tx);cursor:pointer"><input type="checkbox" style="width:auto" data-act="nk" data-id="'+c.id+'" data-v="'+v.id+'">'+(d.getMonth()+1)+'/'+d.getDate()+'（週'+WD[d.getDay()]+'）</label>'}).join('')+'</div><input type="text" data-act="nkn" data-id="'+c.id+'" value="'+esc(c.keyNote||'')+'" placeholder="📝 備註（例：待補簽名、等家屬回覆…）" style="margin-top:6px;font-size:13px;padding:6px 10px;width:100%;box-sizing:border-box"></div>';
   });
   $('nkl').innerHTML=nk||'<div class="addr">🎉 全部都已 Key 申報</div>';
   var h="",n=0,curS=null,cnt={};
@@ -783,7 +784,7 @@ function render(){
       (pedit[c.id]?'<div style="margin-bottom:8px"><label>聯絡電話（有多支可用頃號或逗號分隔）</label><div class="row" style="align-items:center"><div style="flex:1;min-width:180px"><input id="pi_'+c.id+'" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="例：0912-345-678、08-7654321"></div></div><label style="margin-top:6px">代理人電話</label><div class="row" style="align-items:center"><div style="flex:1;min-width:180px"><input id="pa_'+c.id+'" type="tel" inputmode="tel" value="'+esc(c.agent||'')+'" placeholder="可不填"></div><button class="p s" data-act="ps" data-id="'+c.id+'">儲存</button><button class="s" data-act="px" data-id="'+c.id+'">取消</button></div></div>':'<div class="addr" style="margin-bottom:6px;font-size:12px">📞 '+(c.phone?phLinks(c.phone):'（未填電話）')+(c.agent?'<br>👤 代理人　'+phLinks(c.agent):'')+' <button class="s" data-act="pe" data-id="'+c.id+'">✎ '+(c.phone?'編輯':'新增')+'</button></div>')+
       prefEdit(c)+
       '<div class="row" style="margin:2px 0 8px;align-items:end"><div><label>CMS 等級（失能等級）</label><select data-act="cms" data-id="'+c.id+'">'+cmsOpts(c.cms)+'</select></div><div><label>服務代碼</label><select data-act="cc" data-id="'+c.id+'">'+codeOpts(c)+'</select></div><div><label>每月上限</label><select data-act="mq" data-id="'+c.id+'">'+mqOpts(c)+'</select></div></div>'+
-      (vs.length?'<div class="row" style="margin:2px 0 8px;align-items:end"><div><label>🆕 新案月份</label><select data-act="nm" data-id="'+c.id+'">'+nmOpts(c)+'</select></div><div style="flex:1;min-width:150px"><label>原因（例：住院延後）</label><input data-act="nr" data-id="'+c.id+'" value="'+esc(c.newReason||'')+'" placeholder="可不填"></div></div>':'')+
+      (baseNew(c)?'<div class="row" style="margin:2px 0 8px;align-items:end"><div><label>🆕 新案月份</label><select data-act="nm" data-id="'+c.id+'">'+nmOpts(c)+'</select></div><div style="flex:1;min-width:150px"><label>原因（例：住院延後）</label><input data-act="nr" data-id="'+c.id+'" value="'+esc(c.newReason||'')+'" placeholder="可不填"></div></div>':'')+
       '<div class="addr">各月服務：'+(pmh||'尚無紀錄')+'</div>'+
       '<div class="gh">個案備註</div><textarea data-act="cn" data-id="'+c.id+'" rows="2" placeholder="例：家屬聯絡方式、訪視注意事項…">'+esc(c.note||'')+'</textarea>'+
       '<div class="gh">服務目標（可直接修改文字）</div>'+
@@ -813,7 +814,7 @@ function render(){
 document.getElementById("addCase").onclick=function(){
   var nm=document.getElementById("nm").value.trim();
   if(!nm){document.getElementById("nm").focus();return}
-  cases.unshift({id:uid(),name:nm,addr:document.getElementById("ad").value.trim(),planned:Math.max(1,+document.getElementById("pl").value||1),remark:document.getElementById("rm").value.trim(),goals:document.getElementById("gl").value.trim()?[{id:uid(),text:document.getElementById("gl").value.trim(),status:"進行中"}]:[],phone:document.getElementById("ph").value.trim(),cms:document.getElementById("cm").value,visits:[]});
+  cases.unshift({id:uid(),addedAt:today(),name:nm,addr:document.getElementById("ad").value.trim(),planned:Math.max(1,+document.getElementById("pl").value||1),remark:document.getElementById("rm").value.trim(),goals:document.getElementById("gl").value.trim()?[{id:uid(),text:document.getElementById("gl").value.trim(),status:"進行中"}]:[],phone:document.getElementById("ph").value.trim(),cms:document.getElementById("cm").value,visits:[]});
   ["nm","ad","gl","ph"].forEach(function(i){document.getElementById(i).value=""});document.getElementById("cm").value="";document.getElementById("addBox").open=false;document.getElementById("toolsBox").open=false;
   save();render();
 };
@@ -974,7 +975,7 @@ $('eiv').onchange=function(){try{localStorage.setItem('ltc_eiv',this.value)}catc
 var nowM=today().slice(0,7);$('ms').value=nowM;$('me').value=nowM;
 $('ms').onchange=render;$('me').onchange=render;
 $('stats').onclick=function(e){var el=e.target.closest&&e.target.closest('[data-nokey]');if(el){setTab('stat');var b=$('nokeyBox');b.open=true;if(b.scrollIntoView)b.scrollIntoView({block:'start'})}};
-$('nkl').onchange=function(e){var t=e.target;if(t.getAttribute('data-act')!=='nk')return;var c=cs(t.getAttribute('data-id'));if(!c)return;c.visits.forEach(function(v){if(v.id===t.getAttribute('data-v'))v.keyed=t.checked});save();render()};
+$('nkl').onchange=function(e){var t=e.target;if(t.getAttribute('data-act')==='nkn'){var c0=cs(t.getAttribute('data-id'));if(c0){c0.keyNote=t.value.trim();save()}return}if(t.getAttribute('data-act')!=='nk')return;var c=cs(t.getAttribute('data-id'));if(!c)return;c.visits.forEach(function(v){if(v.id===t.getAttribute('data-v'))v.keyed=t.checked});save();render()};
 $('nkl').onclick=function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-act')==='nka'){var c=cs(t.getAttribute('data-id'));if(!c)return;c.visits.forEach(function(v){v.keyed=true});save();render()}};
 function setTab(t){closeFc();document.body.setAttribute('data-tab',t);Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.className=b.getAttribute('data-tab')===t?'on':''});try{localStorage.setItem('ltc_tab',t)}catch(e){}}
 $('tabs').onclick=function(e){var b=e.target.closest&&e.target.closest('[data-tab]');if(b)setTab(b.getAttribute('data-tab'))};
@@ -1328,9 +1329,10 @@ $('tdl').onchange=function(e){
 var pvHas={};
 function mlab(m){return m.replace('-','年')+'月'}
 function addM(m,k){var p=m.split('-'),t=(+p[0])*12+(+p[1])-1+k;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')}
-function effNew(c){return c.newMonth||(c.visits.length?sorted(c)[0].date.slice(0,7):'')}
+function baseNew(c){var a=c.addedAt?c.addedAt.slice(0,7):'',f=c.visits.length?sorted(c)[0].date.slice(0,7):'';return a&&f?(a<f?a:f):(a||f)}
+function effNew(c){return c.newMonth||baseNew(c)}
 function nmOpts(c){
-  var fm=sorted(c)[0].date.slice(0,7),seen={},h='<option value=""'+(c.newMonth?'':' selected')+'>自動：'+mlab(fm)+'（首次服務月）</option>';
+  var fm=baseNew(c)||today().slice(0,7),seen={},h='<option value=""'+(c.newMonth?'':' selected')+'>自動：'+mlab(fm)+'（登記／首次服務月）</option>';
   for(var k=1;k<=3;k++){var m=addM(fm,-k);seen[m]=1;h+='<option value="'+m+'"'+(c.newMonth===m?' selected':'')+'>改為 '+mlab(m)+'新案</option>'}
   if(c.newMonth&&!seen[c.newMonth])h+='<option value="'+c.newMonth+'" selected>手動：'+mlab(c.newMonth)+'新案</option>';
   return h;
@@ -1374,8 +1376,8 @@ function xlCounts(m){
   cases.forEach(function(c){
     var hasV=c.visits.some(function(v){return!v.other&&v.date.slice(0,7)===m}),en=effNew(c);
     if(en===m){nw++;nwN.push(c.name)}
-    if(en&&en<m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<m)){old++;oldN.push(c.name)}
-    if(en&&en<m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<m))alt++;
+    if(en&&en<=m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<=m)){old++;oldN.push(c.name)}
+    if(en&&en<=m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<=m))alt++;
     if(c.closed&&c.closeDate&&c.closeDate.slice(0,7)===m){cl++;clN.push(c.name)}
   });
   return{nw:nw,old:old,total:nw+old,cl:cl,alt:alt,nwN:nwN,oldN:oldN,clN:clN};
@@ -1407,7 +1409,7 @@ function renderXl(){
   if(R.bad.length)pv+='<div class="tag w" style="display:block;margin-top:8px;white-space:normal">⚠ 這些個案無法對應到 Excel 的格子，沒有算進去：'+esc(R.bad.map(function(b){return b.c.name+'（'+(XT.indexOf(b.t)<0?(b.t==='未分類'?'住址沒寫到鄉鎮市':'鄉鎮「'+b.t+'」不在表上'):'')+(!b.k?(XT.indexOf(b.t)<0?'、':'')+'服務代碼不明':'')+'，'+b.n+' 次）'}).join('、'))+'</div>';
   $('xlpv').innerHTML=pv;
   var C=xlCounts(m),cl2=String.fromCharCode(65+mo);
-  $('xlcnt').innerHTML='<div class="stats"><div class="stat xls'+(xlSel==='nw'?' on':'')+'" data-xs="nw"><b>'+C.nw+'</b><span>新案(+) ▾</span></div><div class="stat xls'+(xlSel==='old'?' on':'')+'" data-xs="old"><b>'+C.old+'</b><span>在案中(+) ▾</span></div><div class="stat xls'+(xlSel==='total'?' on':'')+'" data-xs="total"><b>'+C.total+'</b><span>服務案量總計 ▾</span></div><div class="stat xls'+(xlSel==='cl'?' on':'')+'" data-xs="cl"><b>'+C.cl+'</b><span>結案人數 ▾</span></div></div><div id="xlnames">'+xlNames(C)+'</div><div class="row" style="margin-top:8px"><button class="s p" id="xlc2">複製 新案＋在案中（貼到 '+cl2+'3）</button><button class="s" id="xlc3">複製 結案人數（貼到 '+cl2+'8）</button></div><div class="note">「在案中」＝非'+mo+'月新案、'+mo+'月以前就已在案、到'+mo+'月初還沒結案的所有個案（不論當月有沒有服務；'+mo+'月當月才結案的也算）。服務案量總計＝新案＋在案中。結案人數依結案月份計算。</div>';
+  $('xlcnt').innerHTML='<div class="stats"><div class="stat xls'+(xlSel==='nw'?' on':'')+'" data-xs="nw"><b>'+C.nw+'</b><span>新案(+) ▾</span></div><div class="stat xls'+(xlSel==='old'?' on':'')+'" data-xs="old"><b>'+C.old+'</b><span>在案中(+) ▾</span></div><div class="stat xls'+(xlSel==='total'?' on':'')+'" data-xs="total"><b>'+C.total+'</b><span>服務案量總計 ▾</span></div><div class="stat xls'+(xlSel==='cl'?' on':'')+'" data-xs="cl"><b>'+C.cl+'</b><span>結案人數 ▾</span></div></div><div id="xlnames">'+xlNames(C)+'</div><div class="row" style="margin-top:8px"><button class="s p" id="xlc2">複製 新案＋在案中（貼到 '+cl2+'3）</button><button class="s" id="xlc3">複製 結案人數（貼到 '+cl2+'8）</button></div><div class="note">「新案」＝'+mo+'月進案的個案。「在案中」＝到'+mo+'月底前還沒結案的所有個案（新舊案都算，不論當月有沒有服務；'+mo+'月當月結案的不算）。服務案量總計＝新案＋在案中。結案人數依結案月份計算。</div>';
 }
 $('xlBox').onclick=function(e){
   var st=e.target.closest&&e.target.closest('[data-xs]');if(st){var k=st.getAttribute('data-xs');xlSel=xlSel===k?'':k;renderXl();return}
@@ -1965,7 +1967,7 @@ $('pdfpv').onclick=function(e){
   var r=pdfData;if(!r)return;
   var nm=$('pi_name').value.trim();if(!nm){pdfMsg('請填姓名（或遮蔽後的名稱）。');return}
   var gl=$('pi_goal').value.trim();
-  var c={id:uid(),name:nm,addr:$('pi_addr').value.trim(),phone:$('pi_ph').value.trim(),agent:$('pi_ag').value.trim(),cms:$('pi_cms').value,remark:$('pi_code').value,planned:Math.max(1,parseInt($('pi_pl').value,10)||1),goals:gl?[{id:uid(),text:gl,status:'進行中'}]:[],visits:[]};
+  var c={id:uid(),addedAt:today(),name:nm,addr:$('pi_addr').value.trim(),phone:$('pi_ph').value.trim(),agent:$('pi_ag').value.trim(),cms:$('pi_cms').value,remark:$('pi_code').value,planned:Math.max(1,parseInt($('pi_pl').value,10)||1),goals:gl?[{id:uid(),text:gl,status:'進行中'}]:[],visits:[]};
   if(SHOW_ICF&&$('pi_icf')&&$('pi_icf').checked){var I=JSON.parse(JSON.stringify(r.icf));if(!I.goal)I.goal=gl;c.icf=I}
   cases.unshift(c);pdfData=null;$('pdfpv').innerHTML='';pdfMsg('');$('pdfBox').open=false;$('toolsBox').open=false;
   save();render();
