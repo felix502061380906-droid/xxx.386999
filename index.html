@@ -353,7 +353,7 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <div id="toast" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:20;max-width:560px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.25)"></div>
 <div class="wrap">
 <div class="hd"><h1>個案服務紀錄</h1><div class="dt" id="todayTx"></div></div>
-<div class="sub">資料只存在這台裝置的瀏覽器裡，不會上傳。建議定期按「匯出備份」。</div>
+<div class="sub">資料存在這台裝置的瀏覽器裡；登入下方「☁️ 雲端同步」後，會加密同步到你自己的雲端帳號。建議定期按「匯出備份」。</div>
 <div class="tabs" id="tabs"><button data-tab="case" class="on"><i>👥</i><b>個案</b></button><button data-tab="week"><i>📅</i><b>本週</b></button><button data-tab="todo"><i>✅</i><b>待辦</b></button><button data-tab="stat"><i>📋</i><b>申報</b></button><button data-tab="cal"><i>🗓</i><b>月曆</b></button><button data-tab="route"><i>🛵</i><b>車程</b></button></div>
 
 <div class="stats" id="stats"></div>
@@ -421,6 +421,12 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <div id="cdlg" style="display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);overflow:auto;-webkit-overflow-scrolling:touch"><div id="cbox" style="max-width:600px;margin:20px auto;padding:0 12px 40px"><div style="text-align:right;margin-bottom:8px"><button class="s" id="cdx" style="background:var(--card)">✕ 關閉（也可以點空白處）</button></div></div></div>
 
 <div class="row" style="margin-top:14px;align-items:center"><div class="note" id="bkMsg" style="margin:0"></div><button class="s p" id="bkOk" style="display:none">確定取代</button></div>
+<details id="syBox" style="margin-top:8px"><summary><span class="nm" style="font-size:14px">☁️ 雲端同步</span><span class="tag" id="syTag">未登入</span></summary><div class="body">
+<div id="syIn"><div class="addr" style="margin:0 0 8px">手機和電腦用同一組信箱、密碼登入，資料就會自動同步。資料上傳前會先用你的密碼加密，雲端上看不到內容。</div>
+<div class="grid"><div><label>信箱</label><input type="email" id="syE" autocomplete="username"></div><div><label>密碼</label><input type="password" id="syP" autocomplete="current-password"></div></div>
+<div class="row"><button class="s p" id="syGo">登入並開始同步</button></div></div>
+<div id="syOut" style="display:none"><div class="row" style="margin-top:0"><button class="s p" id="syNow">立即同步</button><button class="s" id="syOff">登出此裝置</button></div></div>
+<div class="note" id="syMsg" style="margin-top:8px"></div></div></details>
 <details id="bakBox" style="margin-top:8px"><summary><span class="nm" style="font-size:14px">💾 資料備份與還原</span></summary><div class="body"><div class="row" style="margin-top:0">
   <button id="exp">匯出備份</button>
   <button id="imp">匯入備份</button>
@@ -2054,6 +2060,118 @@ $('fcBox').addEventListener('input',function(e){
   if(f){var it=c.icf.sec[t.getAttribute('data-s')][+t.getAttribute('data-i')];if(it){it[f]=t.value;save()}}
 });
 load();render();
+/* ===== 雲端同步（Firebase REST，資料加密後才上傳） ===== */
+var FB={k:'AIzaSyANR9SkM2LM0y4tMcH89Cj149dkR8CElVE',p:'project-6753343520751741193'},SYK='ltc_sync',SY={},idTok='',idExp=0,syBusy=false,syT=0,syApply=false,syLastTry=0;
+try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{}}catch(e){SY={}}
+SY.m=SY.m||{c:{},t:{},x:null};
+function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
+function hs(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);return(h>>>0).toString(36)+'.'+s.length}
+function u8b(u){var s='',i=0;for(;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function b8u(b){var s=atob(b),u=new Uint8Array(s.length),i=0;for(;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function syKey(){return crypto.subtle.importKey('raw',b8u(SY.ek),'AES-GCM',false,['encrypt','decrypt'])}
+function syEnc(s){var iv=crypto.getRandomValues(new Uint8Array(12));return syKey().then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(s))}).then(function(ct){var c=new Uint8Array(ct),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return u8b(o)})}
+function syDec(b){var u=b8u(b);return syKey().then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k,u.subarray(12))}).then(function(p){return new TextDecoder().decode(p)})}
+function syDerive(pw,salt){return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']).then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:b8u(salt),iterations:150000,hash:'SHA-256'},k,256)}).then(function(b){return u8b(new Uint8Array(b))})}
+function fx(url,o){return fetch(url,o).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok){var er=new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));er.status=r.status;throw er}return j||{}})})}
+function syLogin(em,pw){return fx('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw,returnSecureToken:true})}).then(function(j){idTok=j.idToken;idExp=Date.now()+(+j.expiresIn-120)*1000;SY.rt=j.refreshToken;SY.uid=j.localId;SY.email=em;sySave()})}
+function syTok(){if(idTok&&Date.now()<idExp)return Promise.resolve(idTok);if(!SY.rt)return Promise.reject(new Error('NOLOGIN'));return fx('https://securetoken.googleapis.com/v1/token?key='+FB.k,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(SY.rt)}).then(function(j){idTok=j.id_token;idExp=Date.now()+(+j.expires_in-120)*1000;SY.rt=j.refresh_token||SY.rt;sySave();return idTok})}
+var FSU='https://firestore.googleapis.com/v1/projects/'+FB.p+'/databases/(default)/documents/users/';
+function fs(path,method,body){return syTok().then(function(t){return fx(FSU+SY.uid+'/'+path,{method:method||'GET',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})})}
+function fsDoc(d,t,del){return{fields:{d:{stringValue:d||''},ts:{integerValue:String(t)},del:{booleanValue:!!del}}}}
+function fsRd(x){var f=(x&&x.fields)||{};return{t:+((f.ts||{}).integerValue||0),d:(f.d||{}).stringValue||'',del:!!(f.del&&f.del.booleanValue)}}
+function fsList(col,tok,acc){acc=acc||[];return fs(col+'?pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):'')).then(function(j){(j.documents||[]).forEach(function(x){acc.push(x)});return j.nextPageToken?fsList(col,j.nextPageToken,acc):acc})}
+function fsGet(p){return fs(p).catch(function(e){if(e.status===404)return null;throw e})}
+function syInit(pw){return fsGet('meta/crypto').then(function(doc){
+  if(doc){var f=doc.fields||{},salt=(f.salt||{}).stringValue||'',chk=(f.chk||{}).stringValue||'';
+    return syDerive(pw,salt).then(function(ek){SY.ek=ek;return syDec(chk)}).then(function(v){if(v!=='ok')throw 0}).catch(function(){SY.ek='';throw new Error('BADKEY')})}
+  var salt2=u8b(crypto.getRandomValues(new Uint8Array(16)));
+  return syDerive(pw,salt2).then(function(ek){SY.ek=ek;return syEnc('ok')}).then(function(chk2){return fs('meta/crypto','PATCH',{fields:{salt:{stringValue:salt2},chk:{stringValue:chk2}}})})})}
+function lsg(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function syMisc(){return JSON.stringify({routes:routes,todos:todos,mqd:MQD,fc:fcLog,codes:codes,sizes:sizes,eiv:lsg('ltc_eiv'),pdef:lsg('ltc_pdef')})}
+function syMiscApply(s){var d=JSON.parse(s);
+  if(d.routes){routes=d.routes;rsave()}
+  if(d.todos){todos=d.todos;tsave()}
+  if(d.mqd){MQD=d.mqd;mqsave()}
+  if(d.fc){fcLog=d.fc;fsave()}
+  if(d.codes&&d.codes.length){codes=d.codes;csave();fillCodes(lastCode)}
+  if(d.sizes){for(var z in d.sizes)sizes[z]=d.sizes[z];ssave()}
+  if(d.eiv){$('eiv').value=d.eiv;try{localStorage.setItem('ltc_eiv',d.eiv)}catch(e){}}
+  if(d.pdef){try{localStorage.setItem('ltc_pdef',d.pdef)}catch(e){}$('pst').value=d.pdef;pdefNote()}}
+function syMsg(t){$('syMsg').textContent=t}
+function syStat(tag,msg){$('syTag').textContent=tag;if(msg!==undefined)syMsg(msg)}
+function syUI(){var on=!!(SY.rt&&SY.ek);$('syIn').style.display=on?'none':'';$('syOut').style.display=on?'':'none';if(!on){$('syTag').textContent='未登入';$('syE').value=$('syE').value||SY.email||''}}
+function syErr(e){var m=(e&&e.message)||'';
+  if(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL|MISSING_PASSWORD/.test(m))return'信箱或密碼不對';
+  if(/TOO_MANY/.test(m))return'嘗試次數太多，請稍後再試';
+  if(m==='BADKEY')return'這組密碼和第一次設定時不同，無法解密雲端資料';
+  if(e&&e.status===403)return'沒有權限（請確認 Firestore 的規則已按「發布」，且登入的是你建立的那個帳號）';
+  if(e&&e.name==='TypeError')return'連不上網路，連線後會自動重試';
+  return'同步失敗：'+m}
+function syncSoon(ms){clearTimeout(syT);if(syApply||!SY.rt||!SY.ek)return;syT=setTimeout(function(){syncNow()},ms||3000)}
+function syncNow(manual){
+  if(syBusy||!SY.rt||!SY.ek)return Promise.resolve();
+  if(!navigator.onLine){syStat('離線','目前沒有網路，連線後會自動同步。');return Promise.resolve()}
+  var ae=document.activeElement;if(!manual&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){syncSoon(5000);return Promise.resolve()}
+  syBusy=true;syLastTry=Date.now();syStat('同步中…');
+  var now=Date.now(),M=SY.m,first=!SY.f,up=0,dn=0,rm=0,changed=false,lc={},R={},jobs=[];
+  if(first){try{localStorage.setItem('ltc_presync_bak',JSON.stringify(cases))}catch(e){}}
+  cases.forEach(function(c){var j=JSON.stringify(c),h=hs(j),m=M.c[c.id];lc[c.id]=j;if(!m)M.c[c.id]={h:h,t:first?0:now};else if(m.h!==h){m.h=h;m.t=now}});
+  Object.keys(M.c).forEach(function(id){if(lc[id]==null){M.t[id]=now;delete M.c[id]}});
+  function cur(id){for(var i=0;i<cases.length;i++)if(cases[i].id===id)return i;return-1}
+  function push(id){return syEnc(lc[id]).then(function(c){return fs('cases/'+id,'PATCH',fsDoc(c,M.c[id].t,false))}).then(function(){up++})}
+  function adopt(id,r){return syDec(r.d).then(function(j){var o=JSON.parse(j),i=cur(id);if(i>=0&&JSON.stringify(cases[i])!==lc[id])return;var j2=JSON.stringify(o);if(i>=0){if(lc[id]!==j2){cases[i]=o;changed=true;dn++}}else{cases.push(o);changed=true;dn++}M.c[id]={h:hs(j2),t:r.t};delete M.t[id]})}
+  function one(id){var r=R[id],hasL=lc[id]!=null,l=hasL?M.c[id]:null,tb=M.t[id];
+    if(hasL){
+      if(!r)return push(id);
+      if(r.t>l.t){
+        if(r.del){var i=cur(id);if(i>=0&&JSON.stringify(cases[i])===lc[id]){cases.splice(i,1);changed=true;rm++;delete M.c[id];M.t[id]=r.t}return}
+        return adopt(id,r)}
+      if(l.t>r.t)return push(id);
+      return}
+    if(!r)return;
+    if(r.del){M.t[id]=Math.max(tb||0,r.t);return}
+    if(tb&&tb>r.t)return fs('cases/'+id,'PATCH',fsDoc('',tb,true)).then(function(){up++});
+    return adopt(id,r)}
+  function runAll(i){if(i>=jobs.length)return Promise.resolve();var part=jobs.slice(i,i+5).map(function(f){return f()});return Promise.all(part).then(function(){return runAll(i+5)})}
+  return fsList('cases').then(function(docs){
+    docs.forEach(function(x){R[x.name.split('/').pop()]=fsRd(x)});
+    var ids={};Object.keys(lc).concat(Object.keys(R),Object.keys(M.t)).forEach(function(i){ids[i]=1});
+    Object.keys(ids).forEach(function(id){jobs.push(function(){return one(id)})});
+    return runAll(0)
+  }).then(function(){
+    return fsGet('meta/misc').then(function(doc){
+      var ms=syMisc(),mh=hs(ms),rd=doc?fsRd(doc):null,x=M.x;
+      if(!x||x.h!==mh)x=M.x={h:mh,t:(first&&rd)?0:now};
+      if(!rd||x.t>rd.t){return syEnc(ms).then(function(c){return fs('meta/misc','PATCH',fsDoc(c,x.t,false))})}
+      if(rd.t>x.t){return syDec(rd.d).then(function(j){syApply=true;try{syMiscApply(j)}finally{syApply=false}M.x={h:hs(syMisc()),t:rd.t};changed=true})}
+    })
+  }).then(function(){
+    SY.f=1;SY.last=Date.now();sySave();
+    if(changed){syApply=true;try{_sv();render()}finally{syApply=false}}
+    var d=new Date(SY.last),tm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    syStat('已同步 '+tm,'上次同步 '+tm+(up||dn||rm?'（上傳 '+up+' 筆、下載 '+dn+' 筆'+(rm?'、刪除 '+rm+' 筆':'')+'）':'，已是最新')+(first?'。這是這台裝置第一次同步，原本的資料已先備份在本機。':''));
+  }).catch(function(e){
+    sySave();
+    if(e&&(e.status===400||e.status===401)&&/TOKEN|CREDENTIAL|USER_|INVALID_REFRESH/.test(e.message||'')){SY.rt='';idTok='';sySave();syUI();syMsg('登入已過期，請重新登入。');return}
+    syStat('同步失敗',syErr(e))
+  }).then(function(){syBusy=false})
+}
+var _sv=save;save=function(){_sv();syncSoon()};
+var _rs=rsave;rsave=function(){_rs();syncSoon()};
+var _ts=tsave;tsave=function(){_ts();syncSoon()};
+var _mq=mqsave;mqsave=function(){_mq();syncSoon()};
+var _fs=fsave;fsave=function(){_fs();syncSoon()};
+var _cs=csave;csave=function(){_cs();syncSoon()};
+var _ss=ssave;ssave=function(){_ss();syncSoon()};
+$('syGo').onclick=function(){var em=$('syE').value.trim(),pw=$('syP').value;if(!em||!pw){syMsg('請輸入信箱和密碼。');return}
+  syMsg('登入中…');$('syGo').disabled=true;
+  syLogin(em,pw).then(function(){return syInit(pw)}).then(function(){sySave();$('syP').value='';syUI();return syncNow(true)}).catch(function(e){SY.rt='';SY.ek='';idTok='';sySave();syMsg(syErr(e))}).then(function(){$('syGo').disabled=false})};
+$('syNow').onclick=function(){syncNow(true)};
+$('syOff').onclick=function(){if(!confirm('登出後這台裝置不會再自動同步（本機資料保留）。確定嗎？'))return;SY.rt='';SY.ek='';idTok='';sySave();syUI();syMsg('已登出。')};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-syLastTry>15000)syncNow()});
+window.addEventListener('online',function(){syncNow()});
+setInterval(function(){if(!document.hidden&&Date.now()-syLastTry>240000)syncNow()},60000);
+syUI();if(SY.rt&&SY.ek){syStat(SY.last?'已同步':'待同步');setTimeout(function(){syncNow()},800)}
 })();
 </script>
 <script>
