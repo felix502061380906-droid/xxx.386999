@@ -471,6 +471,7 @@ details[data-id]>summary::after{top:14px}
 <div class="row"><button class="s p" id="syGo">登入並開始同步</button></div></div>
 <div id="syOut" style="display:none"><div class="row" style="margin-top:0"><button class="s p" id="syNow">立即同步</button><button class="s" id="syOff">登出此裝置</button></div></div>
 <div class="note" id="syMsg" style="margin-top:8px"></div></div></details>
+<div class="note" style="text-align:center;margin:6px 0 0"><button class="s lk" id="updbtn">🔄 版本 v94・檢查更新</button><div id="updmsg"></div></div>
 <details id="bakBox" style="margin-top:8px"><summary><span class="nm" style="font-size:14px">💾 資料備份與還原</span></summary><div class="body"><div class="row" style="margin-top:0">
   <button id="exp">匯出備份</button>
   <button id="imp">匯入備份</button>
@@ -1393,6 +1394,9 @@ function icsExport(){
   function dl(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);document.body.removeChild(a)},2000);done()}
 }
 $('icsgo').onclick=icsExport;
+$('updbtn').onclick=function(){var m=$('updmsg');m.textContent='更新中…';
+  var go=function(){var u=location.pathname+'?v='+Date.now();location.replace(u)};
+  Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(go,go)};
 $('tda').onclick=addTodo;
 $('tdt').onkeydown=function(e){if(e.key==='Enter')addTodo()};
 $('tdq').onclick=function(e){var q=e.target.getAttribute&&e.target.getAttribute('data-q');if(q!==null&&q!==undefined)$('tdd').value=addD(today(),+q)};

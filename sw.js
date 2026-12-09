@@ -1,4 +1,4 @@
-var C='ltc-v93';
+var C='ltc-v94';
 var F=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}).then(function(){return self.skipWaiting()}));
@@ -13,7 +13,7 @@ self.addEventListener('fetch',function(e){
   var u=new URL(e.request.url);
   if(u.origin!==location.origin)return;
   e.respondWith(
-    fetch(e.request).then(function(r){
+    fetch(e.request,{cache:'no-cache'}).then(function(r){
       var cp=r.clone();
       caches.open(C).then(function(c){c.put(e.request,cp)});
       return r;
