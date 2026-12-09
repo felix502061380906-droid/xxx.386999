@@ -405,6 +405,7 @@ details[data-id]>summary::after{top:14px}
 <div class="t-week"><div class="row" style="align-items:center;margin-bottom:10px"><button id="wprev">◀ 上週</button><div id="wlabel" style="flex:1;text-align:center;font-weight:600;min-width:140px"></div><button id="wnext">下週 ▶</button></div><div class="row" style="margin-bottom:10px"><button class="s" id="wnow">回到本週</button></div><div class="t-week card" id="fcTrig" style="padding:12px;margin-bottom:12px;cursor:pointer"><div class="row" style="align-items:center"><b>🔎 本週深入研究</b><span class="addr" id="fcsum" style="margin:0;flex:1;min-width:120px"></span><button class="s p" id="fcopen">開啟 ▸</button></div></div>
 <div class="stats" id="wsum"></div><div id="wct"></div><div id="wbody"></div></div>
 <details id="rcBox" class="t-stat" open><summary><span class="nm">📋 當月申報名單</span><span class="tag" id="rcsum"></span></summary><div class="body"><div class="row" style="align-items:center;margin-bottom:8px"><button class="s" id="rcprev">◀</button><input type="month" id="rcm" style="width:auto"><button class="s" id="rcnext">▶</button><button class="p" id="rccopy" style="margin-left:auto">📋 一鍵複製</button></div><div id="rclist"></div><details style="margin-top:8px"><summary class="addr" style="cursor:pointer">規則說明</summary><div class="note">① 成組核銷：該月完成一整組（例 CA07＝3 次）→ 只寫名字。② 沒成組的服務，最晚要在「服務月＋1 個月」核銷 → 寫「名字*次數」。③ 結案：結案當月把剩下的服務全部換算成次數核銷。④ 暫停（含住院）超過 1 個月：把沒成組的服務寫次數核銷。一組的次數已包含另一專業的服務（例：CB04 一組 6 次）。結案時剛好整組只寫名字。</div></details></div></details>
+<details id="mcBox" class="t-stat" open><summary><span class="nm">📊 各個案本月已執行次數</span><span class="tag" id="mcsum"></span></summary><div class="body"><div class="row" style="align-items:center;margin-bottom:8px"><button class="s" id="mcprev">◀</button><input type="month" id="mcm" style="width:auto"><button class="s" id="mcnext">▶</button></div><div id="mclist"></div><div class="note" style="margin-top:8px">只是看這個月做了幾次，跟申報無關。「他人」是另一專業做的次數；有設定每月上限的會顯示「/ 上限」。</div></div></details>
 <details id="nokeyBox" class="t-stat" open><summary><span class="nm">⏳ 尚未 Key 申報清單</span><span class="tag">勾選即視為已 Key</span></summary><div class="body"><div id="nkl"></div></div></details>
 <details id="mqBox" class="t-stat"><summary><span class="nm">📊 當月額度（已執行次數）</span></summary><div class="body"><div class="row"><div><label>月份</label><input type="month" id="mqm" placeholder="2026-11"></div></div><div id="mqtab" style="margin-top:10px"></div><div class="gh" style="margin-top:14px">各代碼每月上限（空白＝不限）</div><div id="cmq" class="row"></div><div class="note">CA07 一組 3 次，每月上限預設 3 次；有些個案額度只有 2 次，可到個案卡片展開後，在「每月上限」單獨設定。CB04 一組 6 次，預設不限。已執行次數＝已登記的服務（含他人服務），不含只是預約的。</div></div></details>
 <details id="xlBox" class="t-stat"><summary><span class="nm">📤 匯出到 Excel（服務量調查）</span></summary><div class="body"><div class="row" style="align-items:end"><div><label>要填的月份</label><input type="month" id="xlm" placeholder="2026-11"></div></div><div id="xlsum" style="margin-top:10px"></div><div class="gh">① 「年度」工作表：各鄉鎮 × 服務代碼的服務次數</div><div class="row"><button class="p" id="xlc1">複製</button></div><div class="note" id="xlg1"></div><div id="xlpv"></div><div class="gh" style="margin-top:16px">② 「個案數統計」工作表</div><div id="xlcnt"></div><textarea id="xlta" rows="3" style="margin-top:8px;display:none"></textarea><div class="note" id="xlmsg"></div></div></details>
@@ -692,6 +693,21 @@ function renderRc(){
   $('rcsum').textContent=tot+' 位';
   $('rclist').innerHTML=tot?R.G.map(function(o){return '<div class="rcr"><b>'+esc(o.c.name)+'</b><span class="addr">'+esc(o.why||'成組')+'</span></div>'}).join('')+R.N.map(function(o){return '<div class="rcr"><b>'+esc(o.c.name)+'*'+o.n+'</b><span class="addr">'+esc(o.why)+'</span></div>'}).join(''):'<div class="addr">這個月沒有需要核銷的名單</div>';
 }
+function renderMc(){
+  var m=$('mcm');if(!m)return;if(!m.value)m.value=today().slice(0,7);
+  var M=m.value,rows=[],tot=0,people=0;
+  cases.forEach(function(c){
+    var mine=c.visits.filter(function(v){return v.date.slice(0,7)===M&&!v.other}).length,oth=c.visits.filter(function(v){return v.date.slice(0,7)===M&&v.other}).length;
+    var active=!c.closed&&!c.paused;
+    if(!mine&&!oth&&!active)return;
+    rows.push({c:c,n:mine,o:oth,q:quotaOf(c)});tot+=mine;if(mine)people++;
+  });
+  rows.sort(function(a,b){return b.n-a.n||(a.c.name<b.c.name?-1:1)});
+  $('mcsum').textContent=tot+' 次・'+people+' 位';
+  $('mclist').innerHTML=rows.length?rows.map(function(r){
+    var st=r.c.closed?'<span class="tag">已結案</span>':r.c.paused?'<span class="tag w">暫停</span>':'';
+    return '<div class="rcr" style="align-items:center;gap:8px">'+zq(r.c)+'<b>'+esc(r.c.name)+'</b>'+st+'<span style="margin-left:auto;text-align:right;white-space:nowrap"><b style="font-size:18px'+(r.n?'':';color:var(--mut)')+'">'+r.n+'</b> 次'+(r.o?'<span class="addr" style="margin:0 0 0 6px">＋他人 '+r.o+'</span>':'')+(r.q?'<span class="addr" style="margin:0 0 0 6px">/ 上限 '+r.q+'</span>':'')+'</span></div>'}).join(''):'<div class="addr">這個月還沒有服務紀錄</div>';
+}
 function rcCopy(){
   var M=$('rcm').value,t=rcText(M,rcCalc(M));
   var ok=function(){showToast('✔ 已複製 '+RCN[+M.slice(5)-1]+'月核銷名單')};
@@ -734,7 +750,7 @@ function render(){
   var pend=0;
   cases.forEach(function(c){var S=csize(c),vs=sorted(c),full=Math.floor(vs.length/S);vs.forEach(function(v,ix){if(!v.other&&Math.floor(ix/S)>=full)pend++});for(var i=1;i<=full;i++){var m=vs[i*S-1].date.slice(0,7),mine=vs.slice((i-1)*S,i*S).filter(function(v){return!v.other}).length;(mm[m]||(mm[m]={n:0,k:0,cs:{},g:0})).g+=mine}});
   $('mnote').textContent='可申報次數＝當月「完成整組」的次數合計（以該組最後一次服務的月份計，不論前幾次是否跨月）。目前未滿組、尚不可申報的服務共 '+pend+' 次。';
-  fillSizes();renderRc();renderCal();
+  fillSizes();renderRc();renderMc();renderCal();
   var est={},ivDef=parseInt($('eiv').value,10)||7,tdy=today();
   cases.forEach(function(c){
     if(c.closed||c.paused)return;
@@ -1164,6 +1180,7 @@ $('wct').onclick=$('wbody').onclick;
 $('cprev').onclick=function(){calM=addM(calM||today().slice(0,7),-1);renderCal()};$('cnext').onclick=function(){calM=addM(calM||today().slice(0,7),1);renderCal()};$('cnow').onclick=function(){calM=today().slice(0,7);renderCal()};
 $('cgrid').onclick=function(e){var el=e.target.closest&&e.target.closest('[data-act="copen"]');if(el)openCase(el.getAttribute('data-id'))};
 $('rcm').onchange=renderRc;$('rcprev').onclick=function(){$('rcm').value=addM($('rcm').value||today().slice(0,7),-1);renderRc()};$('rcnext').onclick=function(){$('rcm').value=addM($('rcm').value||today().slice(0,7),1);renderRc()};$('rccopy').onclick=rcCopy;
+$('mcm').onchange=renderMc;$('mcprev').onclick=function(){$('mcm').value=addM($('mcm').value||today().slice(0,7),-1);renderMc()};$('mcnext').onclick=function(){$('mcm').value=addM($('mcm').value||today().slice(0,7),1);renderMc()};
 $('list').addEventListener('change',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-act')==='rmd'){var c=cs(t.getAttribute('data-id'));if(c){c.remindOn=t.value||'';delete c.ctSnz;save();render()}}});
 $('wct').addEventListener('toggle',function(e){window.ctOpen=e.target.open},true);
 var pSel={};
