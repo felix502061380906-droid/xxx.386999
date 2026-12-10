@@ -848,6 +848,7 @@ function render(){
       (pedit[c.id]?'<div style="margin-bottom:8px"><label>聯絡電話（有多支可用頃號或逗號分隔）</label><div class="row" style="align-items:center"><div style="flex:1;min-width:180px"><input id="pi_'+c.id+'" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="例：0912-345-678、08-7654321"></div></div><label style="margin-top:6px">代理人電話</label><div class="row" style="align-items:center"><div style="flex:1;min-width:180px"><input id="pa_'+c.id+'" type="tel" inputmode="tel" value="'+esc(c.agent||'')+'" placeholder="可不填"></div><button class="p s" data-act="ps" data-id="'+c.id+'">儲存</button><button class="s" data-act="px" data-id="'+c.id+'">取消</button></div></div>':'<div class="addr" style="margin-bottom:6px;font-size:12px">📞 '+(c.phone?phLinks(c.phone):'（未填電話）')+(c.agent?'<br>👤 代理人　'+phLinks(c.agent):'')+' <button class="s" data-act="pe" data-id="'+c.id+'">✎ '+(c.phone?'編輯':'新增')+'</button></div>')+
       prefEdit(c)+
       '<div class="row" style="margin:2px 0 8px;align-items:end"><div><label>CMS 等級（失能等級）</label><select data-act="cms" data-id="'+c.id+'">'+cmsOpts(c.cms)+'</select></div><div><label>服務代碼</label><select data-act="cc" data-id="'+c.id+'">'+codeOpts(c)+'</select></div><div><label>每月上限</label><select data-act="mq" data-id="'+c.id+'">'+mqOpts(c)+'</select></div></div>'+
+      '<div class="row" style="margin:2px 0 8px;align-items:end"><div><label>🎯 預計服務次數</label><input type="number" min="1" style="width:90px" data-act="npl" data-id="'+c.id+'" value="'+(c.planned||'')+'"></div><div class="addr" style="margin:0 0 8px;flex:1">改完會自動儲存，上方的進度（例如 3 / 9 次）會跟著更新。</div></div>'+
       (baseNew(c)?'<div class="row" style="margin:2px 0 8px;align-items:end"><div><label>🆕 新案月份</label><select data-act="nm" data-id="'+c.id+'">'+nmOpts(c)+'</select></div><div style="flex:1;min-width:150px"><label>原因（例：住院延後）</label><input data-act="nr" data-id="'+c.id+'" value="'+esc(c.newReason||'')+'" placeholder="可不填"></div></div>':'')+
       '<div class="addr">各月服務：'+(pmh||'尚無紀錄')+'</div>'+
       '<div class="gh">個案備註</div><textarea data-act="cn" data-id="'+c.id+'" rows="2" placeholder="例：家屬聯絡方式、訪視注意事項…">'+esc(c.note||'')+'</textarea>'+
@@ -1122,10 +1123,10 @@ function renderWeek(){
   none.forEach(function(c){
     var vs=sorted(c),last=vs.length?vs[vs.length-1].date:null,ear=earliestOk(c),dflt=wpend[c.id]?wpend[c.id].date:(function(){var base=(t>=a&&t<=b)?t:a;return skipNA(c,ear>base?ear:base,b)})();
     var tagH=last?'<span class="tag '+(ear<=t?'o':'w')+'" style="flex:none">'+(ear<=t?'✔ 現在可預約':'最快 '+fmtD(ear)+'（週'+WD[pd(ear).getDay()]+'）可約')+'</span><span class="addr" style="margin:0;font-size:12px;flex:none">上次 '+fmtD(last)+'</span>':'<span class="tag" style="flex:none">尚無服務紀錄</span>';
-    h+='<div class="wr"><div class="wl1">'+zq(c)+'<b>'+esc(c.name)+'</b>'+tagH+missTag(c)+mqTag(c)+prefTag(c)+'</div><div class="wl2"><input type="date" id="wd_'+c.id+'" value="'+dflt+'">'+tIn(c)+'<button class="s p" data-act="wadd" data-id="'+c.id+'">預約</button>'+((xcode(c)==='CB04'||c.visits.some(function(v){return v.other}))?'<button class="s" data-act="wo" data-id="'+c.id+'">👥 本週由另一專業預約</button>':'')+'<button class="s lk" data-act="wskip" data-id="'+c.id+'">⏸ 本週暫停一次</button>'+(c.visits.length?'':'<button class="s lk" data-act="wnp" data-id="'+c.id+'">🆕 新案先不約</button>')+'</div>'+(wpend[c.id]?'<div style="background:var(--warnBg);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:13px;margin-top:8px">⚠ '+esc(wpend[c.id].msg)+'　<button class="s" data-act="wforce" data-id="'+c.id+'">仍要預約</button> <button class="s" data-act="wback" data-id="'+c.id+'">取消</button></div>':'')+'</div>';
+    h+='<div class="wr"><div class="wl1">'+zq(c)+'<b>'+esc(c.name)+'</b>'+tagH+missTag(c)+mqTag(c)+prefTag(c)+'</div><div class="wl2"><input type="date" id="wd_'+c.id+'" value="'+(wdv[c.id]||dflt)+'">'+tIn(c)+'<button class="s p" data-act="wadd" data-id="'+c.id+'">預約</button>'+((xcode(c)==='CB04'||c.visits.some(function(v){return v.other}))?'<button class="s" data-act="wo" data-id="'+c.id+'">👥 本週由另一專業預約</button>':'')+'<button class="s lk" data-act="wskip" data-id="'+c.id+'">⏸ 本週暫停一次</button>'+(c.visits.length?'':'<button class="s lk" data-act="wnp" data-id="'+c.id+'">🆕 新案先不約</button>')+'</div>'+(wpend[c.id]?'<div style="background:var(--warnBg);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:13px;margin-top:8px">⚠ '+esc(wpend[c.id].msg)+'　<button class="s" data-act="wforce" data-id="'+c.id+'">仍要預約</button> <button class="s" data-act="wback" data-id="'+c.id+'">取消</button></div>':'')+'</div>';
   });
   if(!none.length)h+='<div class="addr">🎉 每位有在服務的個案本週都有安排</div>';
-  if(pendL.length){h+='<div class="gh" style="font-size:14px;margin-top:16px">🆕 新案待安排 '+pendL.length+' 位（先不約，不列入沒約提醒）</div>'+pendL.map(function(c){var dflt=skipNA(c,(t>=a&&t<=b)?t:a,b);return '<div class="wr"><div class="wl1">'+zq(c)+'<b>'+esc(c.name)+'</b><span class="tag o" style="flex:none">🆕 新案</span>'+prefTag(c)+'</div><div class="wl2"><input type="date" id="wd_'+c.id+'" value="'+dflt+'">'+tIn(c)+'<button class="s p" data-act="wadd" data-id="'+c.id+'">預約</button><button class="s lk" data-act="wnpx" data-id="'+c.id+'">取消標記</button></div></div>'}).join('')}
+  if(pendL.length){h+='<div class="gh" style="font-size:14px;margin-top:16px">🆕 新案待安排 '+pendL.length+' 位（先不約，不列入沒約提醒）</div>'+pendL.map(function(c){var dflt=skipNA(c,(t>=a&&t<=b)?t:a,b);return '<div class="wr"><div class="wl1">'+zq(c)+'<b>'+esc(c.name)+'</b><span class="tag o" style="flex:none">🆕 新案</span>'+prefTag(c)+'</div><div class="wl2"><input type="date" id="wd_'+c.id+'" value="'+(wdv[c.id]||dflt)+'">'+tIn(c)+'<button class="s p" data-act="wadd" data-id="'+c.id+'">預約</button><button class="s lk" data-act="wnpx" data-id="'+c.id+'">取消標記</button></div></div>'}).join('')}
   var pzL=cases.filter(function(c){return c.paused&&!c.closed&&c.remindOn}).sort(function(x,y){return x.remindOn<y.remindOn?-1:1});
   if(skipL.length||pzL.length){h+='<div class="gh" style="font-size:14px;margin-top:16px">⏸ 暫停 '+(skipL.length+pzL.length)+' 位</div>'+
     skipL.map(function(c){return '<div class="goal">'+zq(c)+'<b>'+esc(c.name)+'</b><span class="tag w" style="flex:none">本週不服務</span><button class="s" data-act="wunskip" data-id="'+c.id+'">恢復</button></div>'}).join('')+
@@ -1142,7 +1143,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCaseDlg
 $('wbody').onclick=function(e){
   var t=e.target,act=t.getAttribute&&t.getAttribute('data-act');if(!act||act==='wtime')return;
   var c=cs(t.getAttribute('data-id'));if(!c)return;
-  if(act==='wadd'||act==='wo'){var v=$('wd_'+c.id).value;if(!v)return;var tm=bookTime(c),isO=act==='wo',gm=(naHit(c,v)?'🚫 這天個案不行：'+naHit(c,v):'')||chkGap(c,v)||chkQuota(c,v);if(gm){wpend[c.id]={date:v,msg:gm,other:isO,time:tm};renderWeek();return}delete wpend[c.id];delete tvals[c.id];delete c.pendNew;var na0={id:uid(),date:v};if(isO){na0.other=true;na0.by=lastBy(c)}if(tm)na0.time=tm;(c.appts=c.appts||[]).push(na0)}
+  if(act==='wadd'||act==='wo'){var v=$('wd_'+c.id).value;if(!v)return;var tm=bookTime(c),isO=act==='wo',gm=(naHit(c,v)?'🚫 這天個案不行：'+naHit(c,v):'')||chkGap(c,v)||chkQuota(c,v);if(gm){wpend[c.id]={date:v,msg:gm,other:isO,time:tm};renderWeek();return}delete wpend[c.id];delete tvals[c.id];delete wdv[c.id];delete c.pendNew;var na0={id:uid(),date:v};if(isO){na0.other=true;na0.by=lastBy(c)}if(tm)na0.time=tm;(c.appts=c.appts||[]).push(na0)}
   else if(act==='wopen'){openCase(c.id);return}
   else if(act==='ctok'){c.ctSnz=addD(today(),2)}
   else if(act==='ctres'){c.paused=false;delete c.pauseDate;delete c.pauseReason;delete c.remindOn}
@@ -1182,7 +1183,8 @@ $('cprev').onclick=function(){calM=addM(calM||today().slice(0,7),-1);renderCal()
 $('cgrid').onclick=function(e){var el=e.target.closest&&e.target.closest('[data-act="copen"]');if(el)openCase(el.getAttribute('data-id'))};
 $('rcm').onchange=renderRc;$('rcprev').onclick=function(){$('rcm').value=addM($('rcm').value||today().slice(0,7),-1);renderRc()};$('rcnext').onclick=function(){$('rcm').value=addM($('rcm').value||today().slice(0,7),1);renderRc()};$('rccopy').onclick=rcCopy;
 $('mcm').onchange=renderMc;$('mcprev').onclick=function(){$('mcm').value=addM($('mcm').value||today().slice(0,7),-1);renderMc()};$('mcnext').onclick=function(){$('mcm').value=addM($('mcm').value||today().slice(0,7),1);renderMc()};
-$('list').addEventListener('change',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-act')==='rmd'){var c=cs(t.getAttribute('data-id'));if(c){c.remindOn=t.value||'';delete c.ctSnz;save();render()}}});
+$('list').addEventListener('change',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-act')==='npl'){var c0=cs(t.getAttribute('data-id')),n=parseInt(t.value,10);if(c0&&n>0){c0.planned=n;openIds[c0.id]=1;save();render();showToast('✔ 預計次數改為 '+n+' 次')}else if(c0){t.value=c0.planned||''}return}
+  if(t.getAttribute&&t.getAttribute('data-act')==='rmd'){var c=cs(t.getAttribute('data-id'));if(c){c.remindOn=t.value||'';delete c.ctSnz;save();render()}}});
 $('wct').addEventListener('toggle',function(e){window.ctOpen=e.target.open},true);
 var pSel={};
 var TWC={'屏東市':[22.672,120.489],'潮州鎮':[22.551,120.540],'東港鎮':[22.467,120.454],'恆春鎮':[22.002,120.744],'萬丹鄉':[22.590,120.485],'長治鄉':[22.677,120.528],'麟洛鄉':[22.649,120.519],'九如鄉':[22.739,120.490],'里港鄉':[22.787,120.495],'鹽埔鄉':[22.746,120.573],'高樹鄉':[22.826,120.605],'萬巒鄉':[22.571,120.562],'內埔鄉':[22.612,120.567],'竹田鄉':[22.588,120.542],'新埤鄉':[22.469,120.546],'枋寮鄉':[22.365,120.594],'新園鄉':[22.544,120.457],'崁頂鄉':[22.513,120.513],'林邊鄉':[22.433,120.513],'南州鄉':[22.494,120.511],'佳冬鄉':[22.417,120.553],'琉球鄉':[22.343,120.370],'車城鄉':[22.072,120.711],'滿州鄉':[22.020,120.840],'枋山鄉':[22.261,120.659],'三地門鄉':[22.711,120.651],'霧台鄉':[22.738,120.729],'瑪家鄉':[22.677,120.646],'泰武鄉':[22.600,120.633],'來義鄉':[22.523,120.621],'春日鄉':[22.383,120.691],'獅子鄉':[22.215,120.738],'牡丹鄉':[22.125,120.803]};
@@ -1591,6 +1593,8 @@ function tpOpen(mode,id,a,cur,title){
   var mm=tmin(cur),hh=8,mi=0;if(mm!=null){hh=Math.floor(mm/60);mi=Math.min(11,Math.round((mm%60)/5))}
   $('tp').style.display='flex';tpH.scrollTop=hh*40;tpM.scrollTop=mi*40;tpPrev()
 }
+var wdv={};
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.id&&t.id.indexOf('wd_')===0)wdv[t.id.slice(3)]=t.value});
 function tpApply(v){
   var c=cs(TP.id);$('tp').style.display='none';if(!c)return;
   if(TP.mode==='appt'){(c.appts||[]).forEach(function(x){if(x.id===TP.a){if(v)x.time=v;else delete x.time}});save();render()}
@@ -1908,7 +1912,7 @@ function ltcPhones(t){
 function ltcLatestCodes(t,r){
   var dre=/(?:擬定日期|評估日期|訪視日期)\s*[：:]\s*(\d{3})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/g,ds=[],x;
   while((x=dre.exec(t))!==null)ds.push({i:x.index,v:(+x[1]+1911)*10000+(+x[2])*100+(+x[3])});
-  var cre=/(C[A-D]\d{2})(?:[^。共]{0,60}?共|\s*[*×xX])\s*(\d+)\s*組/g,all=[],best=0;
+  var cre=/(C[A-D]\d{2})(?:[^。共]{0,100}?共|\s*[*×xX])[^\d。]{0,24}?(\d+)\s*組/g,all=[],best=0;
   var seps=[],sre=/以下為前次評估資料/g;while((x=sre.exec(t))!==null)seps.push(x.index);
   while((x=cre.exec(t))!==null){
     var seg=0;seps.forEach(function(p,k){if(x.index>p)seg=k+1});
