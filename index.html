@@ -1872,9 +1872,17 @@ function ltcYesNo(t,code){
 }
 function ltcAddr(v){
   if(!v)return'';
-  v=v.replace(/[（(][^）)]*[）)]/g,'').trim().split(/\s{2,}/)[0].replace(/\s+/g,'').replace(/^址/,'');
+  v=v.replace(/[（(][^）)]*[）)]/g,'').trim().replace(/\s+/g,'').replace(/^址/,'');
   return v.replace(/\d+鄰/g,'');
 }
+function ltcAddrAt(t,label){
+  var i=t.search(label);if(i<0)return'';
+  var m=t.slice(i).match(label);var rest=t.slice(i+m[0].length).split('\n').slice(0,4);
+  var NO=/^(.*?\d+(?:\s*[-之]\s*\d+)?\s*號(?:\s*之\s*\d+)?(?:\s*\d+\s*樓(?:\s*之\s*\d+)?)?)/;
+  var l1=rest[0].replace(/^[\s:：]+/,''),a=l1.match(NO);
+  if(!a&&rest[1])a=(l1+rest[1]).match(NO);
+  if(!a&&rest[2])a=(l1+rest[1]+rest[2]).match(NO);
+  return ltcAddr(a?a[1]:l1)}
 function ltcPhoneFmt(n){
   var d=n.replace(/\D/g,'');
   if(/^09\d{8}$/.test(d))return d.replace(/^(\d{4})(\d{3})(\d{3})$/,'$1-$2-$3');
@@ -1924,8 +1932,7 @@ function ltcLatestCodes(t,r){
 function parseLtc(raw){
   var t=pdfNorm(raw),r={};
   var m=t.match(/個案姓名\s*\/\s*身分證字號\s*[：:]\s*([^\s\/]{2,5})\s*\//);if(m)r.name=m[1];
-  var ad=t.match(/居住\(通訊\)地址?[ \t]*([^\n]*)/);
-  r.addr=ltcAddr(ad&&ad[1])||(function(){var h=t.match(/戶籍地址[ \t]*([^\n]*)/);return ltcAddr(h&&h[1])})()||'';
+  r.addr=ltcAddrAt(t,/居住\s*\(\s*通訊\s*\)\s*地址?/)||ltcAddrAt(t,/居住地址?/)||ltcAddrAt(t,/(?:通訊|聯絡|連絡)地址?/)||ltcAddrAt(t,/戶籍地址/)||'';
   var PH=ltcPhones(t);r.phone=PH.phone;r.agent=PH.agent;
   m=t.match(/CMS\s*等級[^\d第]{0,30}第\s*(\d)\s*級/)||t.match(/第\s*(\d)\s*級[^\n]{0,12}CMS\s*等級/)||t.match(/CMS\s*等級[\s\S]{0,80}?第\s*(\d)\s*級/);
   if(!m){var ch=t.match(/失能等級由第\s*\d\s*級異動至第\s*(\d)\s*級/);if(ch)m=ch}
@@ -2009,8 +2016,9 @@ function pdfLines(file){
           var out=[],p=Promise.resolve();
           for(var i=1;i<=doc.numPages;i++){(function(n){
             p=p.then(function(){return doc.getPage(n)}).then(function(pg){return pg.getTextContent()}).then(function(tc){
-              var rows={};tc.items.forEach(function(it){var y=Math.round(it.transform[5]);(rows[y]=rows[y]||[]).push({x:it.transform[4],t:it.str})});
-              out.push(Object.keys(rows).map(Number).sort(function(a,b){return b-a}).map(function(y){return rows[y].sort(function(a,b){return a.x-b.x}).map(function(o){return o.t}).join(' ')}).join('\n'));
+              var its=tc.items.map(function(it){return{x:it.transform[4],y:it.transform[5],t:it.str}}).sort(function(a,b){return b.y-a.y}),rows=[],cy=null;
+              its.forEach(function(o){if(cy===null||Math.abs(o.y-cy)>3){rows.push([]);cy=o.y}rows[rows.length-1].push(o)});
+              out.push(rows.map(function(r){return r.sort(function(a,b){return a.x-b.x}).map(function(o){return o.t}).join(' ')}).join('\n'));
             });
           })(i)}
           p.then(function(){res(out.join('\n=====PAGE=====\n'))},rej);
