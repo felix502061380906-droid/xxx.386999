@@ -1095,7 +1095,9 @@ function renderWeek(){
   $('wlabel').textContent=(wOff===0?'本週　':wOff<0?(-wOff)+' 週前　':wOff+' 週後　')+fmtD(a)+' ～ '+fmtD(b);
   var inW=function(d){return d>=a&&d<=b};
   var act=sortedCases().filter(function(c){if(c.paused)return false;if(!c.closed)return true;return (c.appts||[]).some(function(x){return inW(x.date)})||c.visits.some(function(v){return!v.other&&inW(v.date)})});
-  var booked={},nb=0,rep=0,unc=0,sv=0,svV=0,doneL=[],none=[],skipL=[],pendL=[],oth=0;
+  var booked={},nb=0,rep=0,unc=0,sv=0,svV=0,doneL=[],none=[],skipL=[],pendL=[],fullL=[],oth=0;
+  var qDays=days.filter(function(d){return d>=t});if(!qDays.length)qDays=days;
+  var mFull=function(c){return !!quotaOf(c)&&qDays.every(function(d){return!!chkQuota(c,d)})};
   act.forEach(function(c){
     if((c.skips||[]).indexOf(a)>=0){skipL.push(c);return}
     var ap=(c.appts||[]).filter(function(x){return inW(x.date)});
@@ -1109,7 +1111,7 @@ function renderWeek(){
     else if(vv.length)doneL.push({c:c,vv:vv});
     else if(live.length){}
     else if(c.pendNew&&!c.closed&&!c.visits.length)pendL.push(c);
-    else if(!c.closed)none.push(c);
+    else if(!c.closed){if(mFull(c))fullL.push(c);else none.push(c)}
   });
   var sinceOf=function(c){var vs=sorted(c);return vs.length?diff(vs[vs.length-1].date,t):9999};
   none.sort(function(x,y){if(wsort==='zone'){var zx=zoneIdx(x),zy=zoneIdx(y);if(zx!==zy)return zx-zy}var ex=earliestOk(x),ey=earliestOk(y);return ex<ey?-1:ex>ey?1:sinceOf(y)-sinceOf(x)});
@@ -1127,6 +1129,7 @@ function renderWeek(){
     h+='<div class="wr"><div class="wl1">'+zq(c)+'<b>'+esc(c.name)+'</b>'+tagH+missTag(c)+mqTag(c)+prefTag(c)+'</div><div class="wl2"><input type="date" id="wd_'+c.id+'" value="'+(wdv[c.id]||dflt)+'">'+tIn(c)+'<button class="s p" data-act="wadd" data-id="'+c.id+'">預約</button>'+((xcode(c)==='CB04'||c.visits.some(function(v){return v.other}))?'<button class="s" data-act="wo" data-id="'+c.id+'">👥 本週由另一專業預約</button>':'')+'<button class="s lk" data-act="wskip" data-id="'+c.id+'">⏸ 本週暫停一次</button>'+(c.visits.length?'':'<button class="s lk" data-act="wnp" data-id="'+c.id+'">🆕 新案先不約</button>')+'</div>'+(wpend[c.id]?'<div style="background:var(--warnBg);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:13px;margin-top:8px">⚠ '+esc(wpend[c.id].msg)+'　<button class="s" data-act="wforce" data-id="'+c.id+'">仍要預約</button> <button class="s" data-act="wback" data-id="'+c.id+'">取消</button></div>':'')+'</div>';
   });
   if(!none.length)h+='<div class="addr">🎉 每位有在服務的個案本週都有安排</div>';
+  if(fullL.length){h+='<details class="wfull" style="margin-top:16px"><summary class="gh" style="font-size:14px;margin:0;cursor:pointer">🈵 當月已滿 '+fullL.length+' 位（不列入沒約）</summary>'+fullL.map(function(c){var q=quotaOf(c),m=qDays[0].slice(0,7),u=monthUsed(c,m)+(c.appts||[]).filter(function(x){return x.date.slice(0,7)===m&&x.status!=='missed'&&x.status!=='done'}).length,nx=pd(m+'-01');nx=ymd(new Date(nx.getFullYear(),nx.getMonth()+1,1));return '<div class="goal">'+zq(c)+'<b class="lkn" data-act="wopen" data-id="'+c.id+'">'+esc(c.name)+'</b><span class="tag w" style="flex:none">本月 '+u+'/'+q+' 已滿</span><span class="addr" style="margin:0;font-size:12px;flex:none">'+fmtD(nx)+' 起可約</span></div>'}).join('')+'<div class="addr" style="margin-top:6px">已達每月上限（含已預約）的個案會自動移到這裡，下個月會自動回到「沒約」清單。</div></details>'}
   if(pendL.length){h+='<div class="gh" style="font-size:14px;margin-top:16px">🆕 新案待安排 '+pendL.length+' 位（先不約，不列入沒約提醒）</div>'+pendL.map(function(c){var dflt=skipNA(c,(t>=a&&t<=b)?t:a,b);return '<div class="wr"><div class="wl1">'+zq(c)+'<b>'+esc(c.name)+'</b><span class="tag o" style="flex:none">🆕 新案</span>'+prefTag(c)+'</div><div class="wl2"><input type="date" id="wd_'+c.id+'" value="'+(wdv[c.id]||dflt)+'">'+tIn(c)+'<button class="s p" data-act="wadd" data-id="'+c.id+'">預約</button><button class="s lk" data-act="wnpx" data-id="'+c.id+'">取消標記</button></div></div>'}).join('')}
   var pzL=cases.filter(function(c){return c.paused&&!c.closed&&c.remindOn}).sort(function(x,y){return x.remindOn<y.remindOn?-1:1});
   if(skipL.length||pzL.length){h+='<div class="gh" style="font-size:14px;margin-top:16px">⏸ 暫停 '+(skipL.length+pzL.length)+' 位</div>'+
