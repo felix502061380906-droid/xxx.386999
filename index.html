@@ -552,6 +552,7 @@ function apRow(o,t){
 }
 function tmin(t){var a=(t||'').split(':');return a.length<2?null:(+a[0])*60+(+a[1])}
 var tUndo=null,dayCache={},DR=null,wUnlock=false,lgOpen={};
+function sortDay(L){var B=L.slice().sort(ordCmp),T=B.filter(function(o){return!!o.x.time}).sort(tcmp),i=0;return B.map(function(o){return o.x.time?T[i++]:o})}
 function ordCmp(a,b){var x=a.x.ord,y=b.x.ord,hx=x!=null,hy=y!=null;if(hx&&hy&&x!==y)return x-y;if(hx!==hy)return hx?-1:1;return tcmp(a,b)}
 function legMin(a,b){return leg({id:a.c.id,cen:tcen(a.c.addr)},{id:b.c.id,cen:tcen(b.c.addr)})}
 function apKey(x){return x?x.date+' '+(x.ord!=null?'0'+pad2(x.ord):'1'+(x.time||'99:99')):'9999'}
@@ -1116,9 +1117,9 @@ function renderWeek(){
   var sinceOf=function(c){var vs=sorted(c);return vs.length?diff(vs[vs.length-1].date,t):9999};
   none.sort(function(x,y){if(wsort==='zone'){var zx=zoneIdx(x),zy=zoneIdx(y);if(zx!==zy)return zx-zy}var ex=earliestOk(x),ey=earliestOk(y);return ex<ey?-1:ex>ey?1:sinceOf(y)-sinceOf(x)});
   $('wsum').innerHTML='<div class="stat"><b>'+nb+'</b><span>有約</span></div><div class="stat'+(sv?' ok':'')+'"><b>'+sv+'</b><span>已服務</span></div><div class="stat'+(none.length?' warn':'')+'"><b>'+none.length+'</b><span>沒約</span></div><div class="stat"><b>'+skipL.length+'</b><span>暫停</span></div><div class="stat'+(unc?' warn':'')+'"><b>'+unc+'</b><span>未確認</span></div>';
-  var anyOrd=days.some(function(d){return(booked[d]||[]).some(function(o){return o.x.ord!=null})}),h='<div class="wtb"><span class="gh" style="font-size:14px;margin:0">📌 本週有約</span><span class="wtbr">'+(wUnlock&&anyOrd?'<button class="s" data-dact="resetall">↺ 全部依時間排</button>':'')+'<button class="lockb'+(wUnlock?' on':'')+'" data-dact="lock">'+(wUnlock?'🔓 編輯中・按此鎖定':'🔒 已鎖定・按此編輯')+'</button></span></div>'+(wUnlock?'<div class="wtip">✋ 編輯模式：長按卡片或抓 ⠿ 拖曳可換順序、搬到其他天；車程列可用 Google 查分鐘數並存起來。完成記得鎖定。</div>':'');
+  var anyOrd=days.some(function(d){return(booked[d]||[]).some(function(o){return o.x.ord!=null})}),h='<div class="wtb"><span class="gh" style="font-size:14px;margin:0">📌 本週有約</span><span class="wtbr">'+(wUnlock&&anyOrd?'<button class="s" data-dact="resetall">↺ 全部依時間排</button>':'')+'<button class="lockb'+(wUnlock?' on':'')+'" data-dact="lock">'+(wUnlock?'🔓 編輯中・按此鎖定':'🔒 已鎖定・按此編輯')+'</button></span></div>'+(wUnlock?'<div class="wtip">✋ 編輯模式：長按卡片或抓 ⠿ 拖曳可換順序、搬到其他天（有填預約時間的會自動依時間排，沒填時間的照你拖的位置）；車程列可用 Google 查分鐘數並存起來。完成記得鎖定。</div>':'');
   days.forEach(function(d){
-    var L=booked[d]||[],dd=pd(d),pv=null,S=L.slice().sort(ordCmp);
+    var L=booked[d]||[],dd=pd(d),pv=null,S=sortDay(L);
     h+='<div class="drow" style="display:flex;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);'+(d===t?'background:var(--okBg);border-radius:8px;':'')+'"><div style="width:84px;flex:none"><b>週'+WD[dd.getDay()]+'</b><div class="addr" style="margin:0">'+fmtD(d)+(d===t?' 今天':'')+'</div><div class="fre" data-d="'+d+'"></div></div><div class="dl" data-d="'+d+'" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">'+daySum(d,S)+(L.length?S.map(function(o){if(o.x.other)return orow(o,t);var skT=o.x.status==='missed',lg=(!skT&&pv)?legLine(pv,o):'';if(!skT)pv=o;return lg+apRow(o,t)}).join(''):'<span class="addr emp" style="margin:0">— 沒有預約</span>')+'</div></div>';
   });
   h+='<div class="gh" style="font-size:14px;margin-top:16px">✔ 本週已服務（沒有其他預約）'+doneL.length+' 位</div>'+(doneL.length?doneL.map(function(o){return '<div class="goal">'+zq(o.c)+'<b>'+esc(o.c.name)+'</b>'+o.vv.map(function(v){return '<span class="tag o" style="flex:none">✔ '+fmtD(v.date)+' 已服務</span>'+recBtn(o.c,v.id)+(v.keyed?'<span class="tag" style="flex:none">已 Key</span>':'<button class="s" data-act="wrev" data-id="'+o.c.id+'" data-v="'+v.id+'">↩ 改回未服務</button>')}).join('')+'</div>'}).join(''):'<div class="addr">無</div>');
