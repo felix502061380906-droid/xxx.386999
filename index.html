@@ -552,6 +552,7 @@ function apRow(o,t){
 }
 function tmin(t){var a=(t||'').split(':');return a.length<2?null:(+a[0])*60+(+a[1])}
 var tUndo=null,dayCache={},DR=null,wUnlock=false,lgOpen={};
+function pwDef(){var n=2;try{n=parseInt(localStorage.getItem('ltc_pw'),10)||2}catch(e){}return n}
 function sortDay(L){var B=L.slice().sort(ordCmp),T=B.filter(function(o){return!!o.x.time}).sort(tcmp),i=0;return B.map(function(o){return o.x.time?T[i++]:o})}
 function ordCmp(a,b){var x=a.x.ord,y=b.x.ord,hx=x!=null,hy=y!=null;if(hx&&hy&&x!==y)return x-y;if(hx!==hy)return hx?-1:1;return tcmp(a,b)}
 function legMin(a,b){return leg({id:a.c.id,cen:tcen(a.c.addr)},{id:b.c.id,cen:tcen(b.c.addr)})}
@@ -869,7 +870,7 @@ function render(){
     if(!vs.length)h+='<tr><td colspan="8" class="empty">還沒有服務紀錄</td></tr>';
     h+='</table></div><div class="row" style="margin-top:10px"><div><label>新增服務日期</label><input type="date" id="d_'+c.id+'" value="'+today()+'"></div>'+
       '<button class="p s" data-act="av" data-id="'+c.id+'">＋ 加入</button>'+
-      (c.closed?'':'<button class="s" data-act="tp" data-id="'+c.id+'">'+(c.paused?'恢復服務':'暫停個案')+'</button>')+(c.closed||c.paused?'':'<button class="s" data-act="tp2" data-id="'+c.id+'">⏸ 暫停・2 週後提醒</button>')+
+      (c.closed?'':'<button class="s" data-act="tp" data-id="'+c.id+'">'+(c.paused?'恢復服務':'暫停個案')+'</button>')+(c.closed||c.paused?'':'<span style="display:inline-flex;align-items:center;gap:6px"><select id="pw_'+c.id+'" title="幾週後提醒你聯繫" style="width:auto">'+[1,2,3,4,6,8,12].map(function(w){return '<option value="'+w+'"'+(w===pwDef()?' selected':'')+'>'+w+' 週後</option>'}).join('')+'</select><button class="s" data-act="tp2" data-id="'+c.id+'">⏸ 暫停・到時提醒</button></span>')+
       '<button class="s" data-act="cl" data-id="'+c.id+'">'+(c.closed?'重新開案':'結案')+'</button>'+
       ''+(cask[c.id]==='dc'?'<span class="tag w" style="flex:none">⚠ 刪除後無法復原</span><button class="s" data-act="dcy" data-id="'+c.id+'">確定刪除</button><button class="s" data-act="dcx" data-id="'+c.id+'">取消</button>':'<button class="s" data-act="dc" data-id="'+c.id+'">刪除此個案</button>')+'</div>'+clPanel(c,false)+'</div></details>';
   });
@@ -913,7 +914,7 @@ document.getElementById("list").addEventListener("click",function(e){
   if(act==="clr"){var cdE0=document.getElementById('cd_'+c.id);ccx[c.id]={r:t.getAttribute('data-r')||'',m:(cdE0&&cdE0.value)||today().slice(0,7)};cask[c.id]='cc'}
   if(act==="clb"){cask[c.id]='cl'}
   if(act==="cly"&&ccx[c.id]){closeCase(c,false)}
-  if(act==="tp2"){c.paused=true;c.pauseDate=today();c.pauseReason='';c.remindOn=addD(today(),14);showToast('⏸ 已暫停 <b>'+esc(c.name)+'</b>，'+fmtD(c.remindOn)+' 會提醒你聯繫')}
+  if(act==="tp2"){var pwE=document.getElementById('pw_'+c.id),pwN=Math.max(1,parseInt(pwE&&pwE.value,10)||2);try{localStorage.setItem('ltc_pw',pwN)}catch(e){}c.paused=true;c.pauseDate=today();c.pauseReason='';c.remindOn=addD(today(),pwN*7);showToast('⏸ 已暫停 <b>'+esc(c.name)+'</b>，'+fmtD(c.remindOn)+' 會提醒你聯繫')}
   if(act==="tp"){
     if(c.paused){c.paused=false;delete c.pauseDate;delete c.pauseReason;delete c.remindOn}
     else{c.paused=true;c.pauseDate=today();c.pauseReason=''}
@@ -1470,15 +1471,15 @@ function xlColumn(m,R){
   return lines.join('\n');
 }
 function xlCounts(m){
-  var nw=0,old=0,cl=0,alt=0,nwN=[],oldN=[],clN=[];
+  var nw=0,old=0,cl=0,alt=0,nwN=[],oldN=[],clN=[],oldS=[],oldF=[];
   cases.forEach(function(c){
     var hasV=c.visits.some(function(v){return!v.other&&v.date.slice(0,7)===m}),en=effNew(c);
     if(en===m){nw++;nwN.push(c.name)}
-    if(en&&en<=m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<=m)){old++;oldN.push(c.name)}
+    if(en&&en<=m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<=m)){old++;oldN.push(c.name);(c.visits.some(function(v){return!v.other&&v.date.slice(0,7)<=m})?oldS:oldF).push(c.name)}
     if(en&&en<=m&&!(c.closed&&c.closeDate&&c.closeDate.slice(0,7)<=m))alt++;
     if(c.closed&&c.closeDate&&c.closeDate.slice(0,7)===m){cl++;clN.push(c.name)}
   });
-  return{nw:nw,old:old,total:nw+old,cl:cl,alt:alt,nwN:nwN,oldN:oldN,clN:clN};
+  return{nw:nw,old:old,total:nw+old,cl:cl,alt:alt,nwN:nwN,oldN:oldN,clN:clN,oldS:oldS,oldF:oldF};
 }
 function xlCopy(txt,okMsg){
   var ta=$('xlta');ta.style.display='block';ta.value=txt;ta.select();
@@ -1492,6 +1493,8 @@ function xlNames(C){
   if(!xlSel)return '<div class="addr" style="margin-top:6px">點上面的數字可以看是哪幾位</div>';
   var L=xlSel==='nw'?C.nwN:xlSel==='old'?C.oldN:xlSel==='cl'?C.clN:C.nwN.concat(C.oldN);
   var tt={nw:'新案',old:'在案中',total:'服務案量總計（新案＋在案中）',cl:'結案'}[xlSel];
+  var chips=function(A){return A.length?A.map(function(n){return '<span class="tag" style="margin:2px 4px 2px 0;font-size:14px">'+esc(n)+'</span>'}).join(''):'<span class="addr">沒有</span>'};
+  if(xlSel==='old')return '<div class="card" style="padding:10px 12px;margin-top:8px"><b>'+tt+' '+L.length+' 位</b><div style="margin-top:8px"><span class="tag o" style="flex:none">✔ 已有服務 '+C.oldS.length+' 位</span><div style="margin-top:4px;line-height:1.9">'+chips(C.oldS)+'</div></div><div style="margin-top:10px"><span class="tag w" style="flex:none">⏳ 還沒第一次服務 '+C.oldF.length+' 位</span><div style="margin-top:4px;line-height:1.9">'+chips(C.oldF)+'</div></div></div>';
   return '<div class="card" style="padding:10px 12px;margin-top:8px"><b>'+tt+' '+L.length+' 位</b><div style="margin-top:6px;line-height:1.9">'+(L.length?L.map(function(n){return '<span class="tag" style="margin:2px 4px 2px 0;font-size:14px">'+esc(n)+'</span>'}).join(''):'<span class="addr">沒有</span>')+'</div></div>';
 }
 function renderXl(){
