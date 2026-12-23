@@ -870,7 +870,7 @@ function render(){
     if(!vs.length)h+='<tr><td colspan="8" class="empty">還沒有服務紀錄</td></tr>';
     h+='</table></div><div class="row" style="margin-top:10px"><div><label>新增服務日期</label><input type="date" id="d_'+c.id+'" value="'+today()+'"></div>'+
       '<button class="p s" data-act="av" data-id="'+c.id+'">＋ 加入</button>'+
-      (c.closed?'':'<button class="s" data-act="tp" data-id="'+c.id+'">'+(c.paused?'恢復服務':'暫停個案')+'</button>')+(c.closed||c.paused?'':'<span style="display:inline-flex;align-items:center;gap:6px"><select id="pw_'+c.id+'" title="幾週後提醒你聯繫" style="width:auto">'+[1,2,3,4,6,8,12].map(function(w){return '<option value="'+w+'"'+(w===pwDef()?' selected':'')+'>'+w+' 週後</option>'}).join('')+'</select><button class="s" data-act="tp2" data-id="'+c.id+'">⏸ 暫停・到時提醒</button></span>')+
+      (c.closed?'':'<button class="s" data-act="tp" data-id="'+c.id+'">'+(c.paused?'恢復服務':'暫停個案')+'</button>')+(c.closed||c.paused?'':'<span style="display:inline-flex;align-items:center;gap:6px"><select id="pw_'+c.id+'" title="幾週後提醒你聯繫" style="width:auto" onchange="var d=document.getElementById(\'pd_'+c.id+'\');if(d)d.style.display=this.value===\'d\'?\'\':\'none\'">'+[1,2,3,4,6,8,12].map(function(w){return '<option value="'+w+'"'+(w===pwDef()?' selected':'')+'>'+w+' 週後</option>'}).join('')+'<option value="d">📅 自選日期</option></select><input type="date" id="pd_'+c.id+'" min="'+addD(today(),1)+'" value="'+addD(today(),14)+'" style="width:auto;display:none"><button class="s" data-act="tp2" data-id="'+c.id+'">⏸ 暫停・到時提醒</button></span>')+
       '<button class="s" data-act="cl" data-id="'+c.id+'">'+(c.closed?'重新開案':'結案')+'</button>'+
       ''+(cask[c.id]==='dc'?'<span class="tag w" style="flex:none">⚠ 刪除後無法復原</span><button class="s" data-act="dcy" data-id="'+c.id+'">確定刪除</button><button class="s" data-act="dcx" data-id="'+c.id+'">取消</button>':'<button class="s" data-act="dc" data-id="'+c.id+'">刪除此個案</button>')+'</div>'+clPanel(c,false)+'</div></details>';
   });
@@ -914,7 +914,7 @@ document.getElementById("list").addEventListener("click",function(e){
   if(act==="clr"){var cdE0=document.getElementById('cd_'+c.id);ccx[c.id]={r:t.getAttribute('data-r')||'',m:(cdE0&&cdE0.value)||today().slice(0,7)};cask[c.id]='cc'}
   if(act==="clb"){cask[c.id]='cl'}
   if(act==="cly"&&ccx[c.id]){closeCase(c,false)}
-  if(act==="tp2"){var pwE=document.getElementById('pw_'+c.id),pwN=Math.max(1,parseInt(pwE&&pwE.value,10)||2);try{localStorage.setItem('ltc_pw',pwN)}catch(e){}c.paused=true;c.pauseDate=today();c.pauseReason='';c.remindOn=addD(today(),pwN*7);showToast('⏸ 已暫停 <b>'+esc(c.name)+'</b>，'+fmtD(c.remindOn)+' 會提醒你聯繫')}
+  if(act==="tp2"){var pwE=document.getElementById('pw_'+c.id),pdE=document.getElementById('pd_'+c.id),pwR;if(pwE&&pwE.value==='d'){pwR=pdE&&pdE.value;if(!pwR||pwR<=today()){showToast('請選今天以後的提醒日期');return}}else{var pwN=Math.max(1,parseInt(pwE&&pwE.value,10)||2);try{localStorage.setItem('ltc_pw',pwN)}catch(e){}pwR=addD(today(),pwN*7)}c.paused=true;c.pauseDate=today();c.pauseReason='';c.remindOn=pwR;showToast('⏸ 已暫停 <b>'+esc(c.name)+'</b>，'+fmtD(c.remindOn)+' 會提醒你聯繫')}
   if(act==="tp"){
     if(c.paused){c.paused=false;delete c.pauseDate;delete c.pauseReason;delete c.remindOn}
     else{c.paused=true;c.pauseDate=today();c.pauseReason=''}
