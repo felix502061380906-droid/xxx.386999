@@ -1322,7 +1322,7 @@ function runAuto(){
   for(i=0;i<n;i++){L[i]=[];for(j=0;j<n;j++)L[i][j]=i===j?{m:0,s:'e'}:leg(N[i],N[j]);if(S){Ls[i]=leg(S,N[i]);Lb[i]=leg(N[i],S)}}
   var best=null,bestSc=1e15,perm=[],used=[];
   function sim(p){var tv=0,late=0,pe=0,T=[],LT=[],k;for(k=0;k<p.length;k++){var ix=p[k],lm=k===0?(S?Ls[ix].m:0):L[p[k-1]][ix].m,s;tv+=lm;if(N[ix].lk!=null){s=N[ix].lk;var lt=k>0?Math.max(0,pe+lm-s):0;late+=lt;LT.push(lt)}else{s=k===0?T0:Math.max(T0,c5(pe+lm));LT.push(0)}T.push(s);pe=s+sv}if(S&&ret)tv+=Lb[p[p.length-1]].m;return{tv:tv,late:late,T:T,LT:LT,end:pe}}
-  function go(){if(perm.length===n){var r=sim(perm),sc=r.late*10000+r.tv*10+r.end/1000;if(sc<bestSc){bestSc=sc;best={p:perm.slice(),r:r}}return}for(var k=0;k<n;k++)if(!used[k]){used[k]=1;perm.push(k);go();perm.pop();used[k]=0}}
+  function go(){if(perm.length===n){var r=sim(perm),sc=r.late*100000+(r.end-Math.min(T0,r.T[0]))*10+r.tv;if(sc<bestSc){bestSc=sc;best={p:perm.slice(),r:r}}return}for(var k=0;k<n;k++)if(!used[k]){used[k]=1;perm.push(k);go();perm.pop();used[k]=0}}
   go();
   var p=best.p,r=best.r;pAuto={D:D,list:p.map(function(ix,k){return{id:N[ix].id,time:m2t(r.T[k]),lk:N[ix].lk!=null}})};
   var nLk=p.filter(function(ix){return N[ix].lk!=null}).length;
@@ -1331,7 +1331,7 @@ function runAuto(){
   p.forEach(function(ix,k){var nd=N[ix],l=k===0?(S?Ls[ix]:null):L[p[k-1]][ix],lk=nd.lk!=null;
     h+=(l?'<div class="addr" style="margin:0 0 0 30px;font-size:12px">🛵 '+(l.s==='s'?'已存 ':'估 ')+l.m+' 分</div>':'')+
     '<div class="goal" style="flex-wrap:wrap"><span style="flex:none;width:24px">'+(k+1)+'</span><span class="tag '+(lk?'':'o')+'" style="flex:none;font-weight:600">🕒 '+fmtRange(m2t(r.T[k]))+'</span><b>'+esc(nd.name)+'</b><span class="addr" style="margin:0;font-size:12px">'+esc(nd.addr||'（未填住址）')+'</span>'+(r.LT[k]?'<span class="tag w" style="flex:none">⚠ 會晚到 '+r.LT[k]+' 分</span>':'')+(D&&!apOn(cs(nd.id),D)?'<span class="tag" style="flex:none">這天沒約，會新增預約</span>':'')+'<span class="apsp" style="flex:1"></span><button class="s'+(lk?' p':' lk')+'" data-alk="'+nd.id+'" data-t="'+m2t(r.T[k])+'" title="'+(lk?'解除固定，讓系統重排':'固定這個時間')+'">'+(lk?'📌 已固定':'📌 固定')+'</button></div>'});
-  h+='<div class="note">'+(nLk?'📌 '+nLk+' 位是你排好的時間，固定不動；':'')+'其他人照最順的路線排進空檔，每位 '+sv+' 分鐘＋車程，時間取整到 5 分。點「📌」可以固定或解除，會馬上重排。</div>';
+  h+='<div class="note">'+(nLk?'📌 '+nLk+' 位是你排好的時間，固定不動；':'')+'其他人從你選的開始時間起，前後空檔都會盡量排滿、越早做完越好（一樣早時選車程最短的），每位 '+sv+' 分鐘＋車程，時間取整到 5 分。點「📌」可以固定或解除，會馬上重排。</div>';
   h+=D?'<div class="row" style="margin-top:8px"><button class="p" data-aapply="1">✔ 套用到週'+WD[pd(D).getDay()]+' '+fmtD(D)+' 的預約</button></div>':'<div class="tag w" style="display:block;margin-top:8px">要套用的話，請先點上面的日期</div>';
   var NN=(S?[S]:[]).concat(p.map(function(ix){return N[ix]})),oo=[];for(i=0;i<NN.length;i++)oo.push(i);
   if(NN.length>1)h+='<div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="'+gUrl(oo,NN,ret&&!!S)+'">在 Google 地圖開啟整條路線（機車）↗</a></div>';
