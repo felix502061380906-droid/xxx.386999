@@ -283,6 +283,7 @@ span.cch{display:inline-block;padding:2px 8px}
 .stp{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;margin:16px 0 6px}
 .stp i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--pri);color:var(--priTx);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
 .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.pauto{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--okBg)}.pauto input{width:auto}.pauto .pal{font-weight:600;font-size:14px}.pauto button{flex:1;min-width:170px;padding:11px 8px;font-weight:600}
 .pbtns button{padding:11px 8px;font-weight:600}
 .pdr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--mut)}
 .pdr button.lk{padding:2px 0}
@@ -426,8 +427,9 @@ details[data-id]>summary::after{top:14px}
 <div id="pdays"></div>
 <div class="stp"><i>2</i>手動加減<span class="addr" style="margin:0;font-size:12px">沒約的人也能加進來</span></div>
 <details id="pmore" style="margin:0"><summary><span class="nm" style="font-size:14px" id="psum">已選 0 位</span></summary><div class="body"><div id="ppick"></div></div></details>
-<div class="pbtns"><button class="p" id="pgo2">📌 依預約時間排</button><button id="pgo" style="border-color:var(--pri);color:var(--pri)">🧭 距離最短排</button></div>
-<div class="addr" style="margin:6px 0 0;font-size:12px">依預約時間排可以不填出發地，會從第一位開始。</div>
+<div class="pauto"><span class="pal">⚡ 第一位</span><input type="time" id="pat" step="300"><span class="pal">開始</span><button class="p" id="pgo3">⚡ 一鍵排最佳時間</button></div>
+<div class="addr" style="margin:6px 0 0;font-size:12px">已經有時間的會固定不動，其他人自動排進空檔。</div>
+<details class="plain" style="margin-top:8px"><summary><span class="nm" style="font-size:13px">只看路線（不排時間）</span></summary><div class="pbtns" style="margin-top:8px"><button id="pgo2">📌 依預約時間排</button><button id="pgo">🧭 距離最短排</button></div></details>
 <div id="pres"></div></div></details>
 <details id="routeBox" class="t-route" open><summary><span class="nm">🛵 個案間車程</span></summary><div class="body">
 <div class="rpair"><select id="ra"></select><span style="color:var(--mut)">→</span><select id="rb"></select></div>
@@ -1298,6 +1300,55 @@ function runPlan(mode){
 $('ppick').onchange=function(e){var id=e.target.getAttribute('data-p');if(!id)return;if(e.target.checked&&Object.keys(pSel).filter(function(k){return pSel[k]}).length>=8){e.target.checked=false;$('pres').innerHTML='<div class="note">一次最多 8 位。</div>';return}pSel[id]=e.target.checked};
 $('pgo').onclick=function(){runPlan()};
 $('pgo2').onclick=function(){runPlan('appt')};
+var pLock={},pLockD=null,pAuto=null;
+function m2t(m){m=Math.max(0,Math.round(m));return pad2(Math.floor(m/60)%24)+':'+pad2(m%60)}
+function c5(m){return Math.ceil(m/5)*5}
+function pDayGuess(ids,days){
+  if(window.pDay&&days.indexOf(window.pDay)>=0)return window.pDay;
+  var cnt={},best=null;ids.forEach(function(id){var x=apptFor(cs(id),days);if(x){cnt[x.date]=(cnt[x.date]||0)+1;if(!best||cnt[x.date]>cnt[best])best=x.date}});
+  return best;
+}
+function apOn(c,D){return (c.appts||[]).filter(function(x){return x.date===D&&!x.other&&x.status!=='missed'&&x.status!=='done'})[0]}
+function runAuto(){
+  var res=$('pres'),st=$('pst').value.trim(),T0=tmin($('pat').value)||510;
+  try{localStorage.setItem('ltc_pat',$('pat').value);localStorage.setItem('ltc_pstart',st)}catch(e){}
+  var ids=Object.keys(pSel).filter(function(k){return pSel[k]&&cs(k)});
+  if(!ids.length){res.innerHTML='<div class="tag w" style="display:block;padding:8px 10px;margin-top:8px">⚠ 請先點上面的日期，或展開「已選」勾選個案。</div>';return}
+  var days=planWeek().days,D=pDayGuess(ids,days);
+  if(D!==pLockD){pLock={};pLockD=D;if(D)ids.forEach(function(id){var x=apOn(cs(id),D);if(x&&x.time)pLock[id]=x.time})}
+  Object.keys(pLock).forEach(function(k){if(ids.indexOf(k)<0)delete pLock[k]});
+  var N=ids.map(function(id){var c=cs(id);return{id:id,name:c.name,addr:c.addr||'',cen:tcen(c.addr),lk:pLock[id]?tmin(pLock[id]):null}});
+  var n=N.length,S=st?{id:null,name:'出發地',addr:st,cen:tcen(st)}:null,L=[],Ls=[],Lb=[],i,j,sv=svMin(),ret=$('pre').value==='1';
+  for(i=0;i<n;i++){L[i]=[];for(j=0;j<n;j++)L[i][j]=i===j?{m:0,s:'e'}:leg(N[i],N[j]);if(S){Ls[i]=leg(S,N[i]);Lb[i]=leg(N[i],S)}}
+  var best=null,bestSc=1e15,perm=[],used=[];
+  function sim(p){var tv=0,late=0,pe=0,T=[],LT=[],k;for(k=0;k<p.length;k++){var ix=p[k],lm=k===0?(S?Ls[ix].m:0):L[p[k-1]][ix].m,s;tv+=lm;if(N[ix].lk!=null){s=N[ix].lk;var lt=k>0?Math.max(0,pe+lm-s):0;late+=lt;LT.push(lt)}else{s=k===0?T0:Math.max(T0,c5(pe+lm));LT.push(0)}T.push(s);pe=s+sv}if(S&&ret)tv+=Lb[p[p.length-1]].m;return{tv:tv,late:late,T:T,LT:LT,end:pe}}
+  function go(){if(perm.length===n){var r=sim(perm),sc=r.late*10000+r.tv*10+r.end/1000;if(sc<bestSc){bestSc=sc;best={p:perm.slice(),r:r}}return}for(var k=0;k<n;k++)if(!used[k]){used[k]=1;perm.push(k);go();perm.pop();used[k]=0}}
+  go();
+  var p=best.p,r=best.r;pAuto={D:D,list:p.map(function(ix,k){return{id:N[ix].id,time:m2t(r.T[k]),lk:N[ix].lk!=null}})};
+  var nLk=p.filter(function(ix){return N[ix].lk!=null}).length;
+  var h='<div class="stats" style="margin-top:10px"><div class="stat"><b>'+m2t(r.T[0])+' ～ '+m2t(r.end)+'</b><span>'+(D?'週'+WD[pd(D).getDay()]+' '+fmtD(D)+'・':'')+n+' 位</span></div><div class="stat"><b>約 '+r.tv+' 分</b><span>總車程'+(S?(ret?'（含回程）':'（含出發地）'):'')+'</span></div>'+(r.late?'<div class="stat warn"><b>'+r.late+' 分</b><span>固定時間會來不及</span></div>':'')+'</div>';
+  if(S)h+='<div class="goal"><span style="flex:none;width:24px">🏁</span><b>出發地</b><span class="addr" style="margin:0;font-size:12px">'+esc(st)+'</span></div>';
+  p.forEach(function(ix,k){var nd=N[ix],l=k===0?(S?Ls[ix]:null):L[p[k-1]][ix],lk=nd.lk!=null;
+    h+=(l?'<div class="addr" style="margin:0 0 0 30px;font-size:12px">🛵 '+(l.s==='s'?'已存 ':'估 ')+l.m+' 分</div>':'')+
+    '<div class="goal" style="flex-wrap:wrap"><span style="flex:none;width:24px">'+(k+1)+'</span><span class="tag '+(lk?'':'o')+'" style="flex:none;font-weight:600">🕒 '+fmtRange(m2t(r.T[k]))+'</span><b>'+esc(nd.name)+'</b><span class="addr" style="margin:0;font-size:12px">'+esc(nd.addr||'（未填住址）')+'</span>'+(r.LT[k]?'<span class="tag w" style="flex:none">⚠ 會晚到 '+r.LT[k]+' 分</span>':'')+(D&&!apOn(cs(nd.id),D)?'<span class="tag" style="flex:none">這天沒約，會新增預約</span>':'')+'<span class="apsp" style="flex:1"></span><button class="s'+(lk?' p':' lk')+'" data-alk="'+nd.id+'" data-t="'+m2t(r.T[k])+'" title="'+(lk?'解除固定，讓系統重排':'固定這個時間')+'">'+(lk?'📌 已固定':'📌 固定')+'</button></div>'});
+  h+='<div class="note">'+(nLk?'📌 '+nLk+' 位是你排好的時間，固定不動；':'')+'其他人照最順的路線排進空檔，每位 '+sv+' 分鐘＋車程，時間取整到 5 分。點「📌」可以固定或解除，會馬上重排。</div>';
+  h+=D?'<div class="row" style="margin-top:8px"><button class="p" data-aapply="1">✔ 套用到週'+WD[pd(D).getDay()]+' '+fmtD(D)+' 的預約</button></div>':'<div class="tag w" style="display:block;margin-top:8px">要套用的話，請先點上面的日期</div>';
+  var NN=(S?[S]:[]).concat(p.map(function(ix){return N[ix]})),oo=[];for(i=0;i<NN.length;i++)oo.push(i);
+  if(NN.length>1)h+='<div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="'+gUrl(oo,NN,ret&&!!S)+'">在 Google 地圖開啟整條路線（機車）↗</a></div>';
+  res.innerHTML=h;
+}
+$('pgo3').onclick=runAuto;
+$('pres').addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-alk],[data-aapply]');if(!t)return;
+  if(t.hasAttribute('data-alk')){var id=t.getAttribute('data-alk');if(pLock[id])delete pLock[id];else pLock[id]=t.getAttribute('data-t');runAuto();return}
+  if(!pAuto||!pAuto.D)return;var D=pAuto.D,nu=0,na=0,bad=[];
+  pAuto.list.forEach(function(o){var c=cs(o.id);if(!c)return;var x=apOn(c,D);
+    if(x){if(x.time!==o.time){x.time=o.time;nu++}delete x.ord}
+    else{var gm=(naHit(c,D)?'這天個案不行':'')||chkGap(c,D)||chkQuota(c,D);if(gm){bad.push(c.name+'（'+gm+'）');return}delete c.pendNew;(c.appts=c.appts||[]).push({id:uid(),date:D,time:o.time});na++}});
+  pLockD=null;save();render();
+  showToast('✔ 已套用：更新 '+nu+' 位時間'+(na?'、新增 '+na+' 筆預約':'')+(bad.length?'<br>⚠ 沒新增：'+esc(bad.join('、')):''));
+});
+try{$('pat').value=localStorage.getItem('ltc_pat')||'08:30'}catch(e){$('pat').value='08:30'}
+
 $('pres').onclick=function(e){var t=e.target;if(!t.getAttribute||t.getAttribute('data-act')!=='psv')return;var a=t.getAttribute('data-a'),b=t.getAttribute('data-b'),km=parseFloat($('pk_'+a+'_'+b).value),mn=parseInt($('pm_'+a+'_'+b).value,10);if(!(mn>=0))return;routes[pk(a,b)]={km:km>=0?km:'—',min:mn};rsave();routeUpd();runPlan()};
 function pdefGet(){try{return localStorage.getItem('ltc_pdef')||''}catch(e){return ''}}
 function pdefNote(){var d=pdefGet(),v=$('pst').value.trim();$('pdefclr').style.display=d?'':'none';$('pdefset').style.display=(v&&v!==d)?'':'none';$('pdefnote').textContent=d?(v===d?'★ 已是預設出發地':(v?'預設是：'+d:'')):''}
@@ -1786,7 +1837,7 @@ $('wbody').addEventListener('click',function(e){
 });
 $('wbody').addEventListener('change',function(e){var t=e.target;if(!t.getAttribute||t.getAttribute('data-act')!=='wtime')return;var c=cs(t.getAttribute('data-id'));if(!c)return;(c.appts||[]).forEach(function(x){if(x.id===t.getAttribute('data-a')){if(t.value)x.time=t.value;else delete x.time}});save();render()});
 $('wbody').addEventListener('click',function(e){var b=e.target;if(b.getAttribute&&b.getAttribute('data-act')==='wsrt'){wsort=wsort==='zone'?'ear':'zone';try{localStorage.setItem('ltc_wsort',wsort)}catch(x){}renderWeek()}});
-$('pdays').onclick=function(e){var b=e.target.closest&&e.target.closest('[data-pday]');if(!b)return;var ids=planWeek().by[b.getAttribute('data-pday')]||[];pSel={};ids.slice(0,8).forEach(function(id){pSel[id]=true});fillPick();runPlan();if(ids.length>8)$('pres').insertAdjacentHTML('afterbegin','<div class="note">這天有 '+ids.length+' 位，一次最多排 8 位，已先選前 8 位。</div>')};
+$('pdays').onclick=function(e){var b=e.target.closest&&e.target.closest('[data-pday]');if(!b)return;window.pDay=b.getAttribute('data-pday');var ids=planWeek().by[b.getAttribute('data-pday')]||[];pSel={};ids.slice(0,8).forEach(function(id){pSel[id]=true});fillPick();runAuto();if(ids.length>8)$('pres').insertAdjacentHTML('afterbegin','<div class="note">這天有 '+ids.length+' 位，一次最多排 8 位，已先選前 8 位。</div>')};
 $('pwp').onclick=function(){wOff--;renderWeek();fillPick();$('pres').innerHTML=''};
 $('pwn').onclick=function(){wOff++;renderWeek();fillPick();$('pres').innerHTML=''};
 $('ppick').onchange=function(e){var id=e.target.getAttribute('data-p');if(!id)return;if(e.target.checked&&Object.keys(pSel).filter(function(k){return pSel[k]}).length>=8){e.target.checked=false;$('pres').innerHTML='<div class="note">一次最多 8 位。</div>';return}pSel[id]=e.target.checked;fillPick()};
